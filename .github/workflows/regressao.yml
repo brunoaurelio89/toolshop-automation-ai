@@ -1,0 +1,50 @@
+name: Regressão completa
+
+on:
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Ambiente
+        type: choice
+        options: [normal, with-bugs]
+        default: normal
+  schedule:
+    - cron: '0 9 * * 1' # segunda-feira, 6h de Brasília (9h UTC)
+
+permissions:
+  contents: read
+
+jobs:
+  regressao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # no agendamento não há input: roda no ambiente normal
+      TEST_ENV: ${{ inputs.ambiente || 'normal' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Instalar navegador
+        run: npx playwright install --with-deps chromium
+
+      - name: Regressão
+        run: npm test
+        env:
+          USER_EMAIL: ${{ secrets.USER_EMAIL }}
+          USER_PASSWORD: ${{ secrets.USER_PASSWORD }}
+
+      - name: Publicar relatório HTML
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ env.TEST_ENV }}
+          path: playwright-report/
+          retention-days: 14
