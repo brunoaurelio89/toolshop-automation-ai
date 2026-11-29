@@ -23,6 +23,53 @@ A regressão agendada roda uma vez por semana para poupar o site público. O ant
 | Relatório como artefato (14 dias)        | Evidência de cada execução, com trace, screenshot e vídeo das falhas                      |
 | Actions na major atual (v7)              | A v4 roda em Node 20, que o GitHub está descontinuando                                    |
 
+## Como criar e alterar os secrets
+
+Os workflows leem `USER_EMAIL` e `USER_PASSWORD` dos **GitHub Secrets** do repositório. Os valores são os mesmos do `.env` local. Nos exemplos abaixo, troque `seu-usuario/seu-repositorio` pelo dono e pelo nome do seu repositório.
+
+### Criar pelo site
+
+1. Abra `https://github.com/seu-usuario/seu-repositorio/settings/secrets/actions`
+   (ou **Settings** → **Secrets and variables** → **Actions**; a aba Settings só aparece para quem administra o repositório).
+2. Na aba **Secrets** (não em **Variables**, que é para valores públicos), clique em **New repository secret**.
+3. **Name:** `USER_EMAIL` · **Secret:** o e-mail da conta de teste · **Add secret**.
+4. Repita com **Name:** `USER_PASSWORD` · **Secret:** a senha dessa conta.
+5. Os dois aparecem em **Repository secrets**.
+
+### Alterar pelo site
+
+Clique no lápis ao lado do secret, cole o valor novo e salve. O valor antigo nunca é exibido, nem para o dono do repositório.
+
+### Criar ou alterar pelo terminal (GitHub CLI)
+
+O mesmo comando cria o secret, ou substitui o valor se ele já existir. Ele pede o valor no terminal: cole e aperte Enter.
+
+```powershell
+gh secret set USER_EMAIL -R seu-usuario/seu-repositorio
+gh secret set USER_PASSWORD -R seu-usuario/seu-repositorio
+```
+
+Para enviar tudo de uma vez a partir do `.env`:
+
+```powershell
+gh secret set -f .env -R seu-usuario/seu-repositorio
+gh secret delete TEST_ENV -R seu-usuario/seu-repositorio   # o ambiente já vem do workflow
+```
+
+Para conferir (mostra só os nomes e a data da última alteração, nunca o valor):
+
+```powershell
+gh secret list -R seu-usuario/seu-repositorio
+```
+
+### Cuidados
+
+- O nome tem que ser exatamente `USER_EMAIL` e `USER_PASSWORD`: com outro nome, o valor chega vazio e o login válido aparece como _skipped_.
+- Cole o valor sem espaço nem quebra de linha no começo ou no fim.
+- Não use `gh secret set USER_PASSWORD --body "senha"`: a senha fica salva no histórico do terminal.
+- Use só a conta de teste própria, nunca a conta demo nem uma conta pessoal.
+- Trocou a senha no Toolshop? Atualize o `.env` e o secret na mesma hora. Três senhas erradas bloqueiam a conta para sempre (RN27), e um secret desatualizado faz o CI errar a senha a cada execução.
+
 ## Regra da main (complementa a E1)
 
 - Exigir PR antes do merge (E1)
