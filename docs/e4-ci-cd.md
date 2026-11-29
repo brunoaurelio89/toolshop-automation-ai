@@ -78,6 +78,47 @@ gh secret list -R seu-usuario/seu-repositorio
 - Não permitir bypass, nem para administradores (novo: sem isso, o dono do repositório faz merge com o check vermelho)
 - Bloquear force push e exigir histórico linear (E1)
 
+### Como configurar o ruleset da main
+
+A proteção da `main` é um **ruleset** (o modelo atual do GitHub, que substitui a antiga "branch protection rule"). Nos exemplos, troque `seu-usuario/seu-repositorio` pelo seu repositório.
+
+**Criar o ruleset (uma vez, na E1)**
+
+1. Abra `https://github.com/seu-usuario/seu-repositorio/settings/rules`
+   (ou **Settings** → **Rules** → **Rulesets**) e clique em **New ruleset** → **New branch ruleset**.
+2. **Ruleset name:** `main` · **Enforcement status:** `Active`.
+3. **Bypass list:** deixe **vazia**. Qualquer pessoa ou papel adicionado aqui, inclusive o admin, consegue fazer merge com o check vermelho.
+4. **Target branches:** **Add target** → **Include default branch**.
+5. Em **Branch rules**, marque:
+   - **Restrict deletions**
+   - **Block force pushes**
+   - **Require a pull request before merging**, com **Required approvals: 0** (projeto de uma pessoa só) e, em **Allowed merge methods**, só **Squash**. Squash como único método já garante o histórico linear.
+6. Clique em **Create**.
+
+**Exigir um check do CI (na E4 e a cada novo check obrigatório)**
+
+O check só aparece na lista **depois que o workflow rodou pelo menos uma vez** (abra o PR antes de configurar).
+
+1. **Settings** → **Rules** → **Rulesets** → clique no ruleset `main`.
+2. Marque **Require status checks to pass**.
+3. Marque **Require branches to be up to date before merging**: o PR precisa ser testado em cima da `main` mais recente.
+4. **Add checks** → digite o nome do job (aqui, `smoke`) → escolha o que vem do **GitHub Actions**. O nome é o `name:` do job no YAML, não o nome do workflow.
+5. **Save changes**.
+
+**Conferir pelo terminal**
+
+```powershell
+gh api repos/seu-usuario/seu-repositorio/rulesets --jq '.[] | {id, name, enforcement}'
+gh api repos/seu-usuario/seu-repositorio/rulesets/<id> --jq '.rules[].type, .bypass_actors, .current_user_can_bypass'
+```
+
+O resultado esperado tem `deletion`, `non_fast_forward`, `pull_request` e `required_status_checks` nas regras, `[]` na lista de bypass e `never` em `current_user_can_bypass`.
+
+**Cuidados**
+
+- Renomeou o job no YAML (ex.: `smoke` → `smoke-tests`)? Atualize o check no ruleset. Senão o PR fica esperando para sempre um check que não existe mais.
+- Para testar a regra, abra um PR com um teste quebrado de propósito e confirme que o botão de merge fica bloqueado. Depois feche o PR sem merge.
+
 ## Limitação: Cloudflare no CI
 
 Na primeira execução do PR, o teste de login válido falhou nas 3 tentativas: o login funcionou (a URL foi para `/account`), mas o Cloudflare do Toolshop mostrou a tela **"Performing security verification"** no lugar da área da conta. O site trata o IP de datacenter do GitHub Actions como possível bot. Localmente, com IP residencial, os dois testes passam.
