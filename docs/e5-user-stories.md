@@ -14,6 +14,21 @@ Cada história segue os **3C** do CTFL:
 
 Atores: **visitante** (sem login), **cliente** (logado com conta própria) e **convidado** (compra sem conta).
 
+### Critérios de aceite (passo 4)
+
+Cada história tem critérios de aceite nos dois formatos do CTFL (4.5.2):
+
+- **Orientado por regras:** tabela condição → resultado esperado, com a RN e o caso de teste (CT) que cobre a linha.
+- **Orientado a cenários:** Given/When/Then em Gherkin (palavras-chave em português). Não é executado com Cucumber (decisão da E2): os testes Playwright seguem as tabelas.
+
+Regras do ATDD (4.5.3) aplicadas: **positivos primeiro, depois negativos**, e nada além do que a história pede. As mensagens são as observadas na E0, em inglês (RE-25).
+
+Tags usadas nos cenários:
+
+- `@a-observar`: comportamento ainda não observado. É hipótese, não regra, e só vira critério depois da exploração (passo 14).
+- `@conta-descartavel`: só pode rodar com uma conta criada para o teste, nunca a do `.env` nem a dos secrets (RN27).
+- `@bug-conhecido`: o critério segue a regra, mas o site hoje se comporta diferente.
+
 ## Mapa das histórias
 
 | ID    | História                             | Regras                             | Achados                    |
@@ -52,6 +67,54 @@ Todas as RN01–RN29 aparecem em pelo menos uma história. A RN25 aparece em dua
 - Credencial errada mostra uma mensagem genérica (RN02).
 - Senhas erradas seguidas bloqueiam a conta, com a mensagem de bloqueio (RN27).
 
+**Critérios de aceite:**
+
+| Condição                               | Resultado esperado                                                                                     | RN   | CT    |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---- | ----- |
+| E-mail e senha de conta cadastrada     | Vai para `/account`, com o título "My account"                                                         | RN01 | CT-01 |
+| E-mail vazio                           | "Email is required"; continua no login                                                                 | RN01 | CT-02 |
+| Senha vazia                            | "Password is required"                                                                                 | RN01 | CT-03 |
+| E-mail cadastrado + senha errada       | "Invalid email or password"                                                                            | RN02 | CT-04 |
+| E-mail não cadastrado                  | "Invalid email or password" (a mesma mensagem)                                                         | RN02 | CT-05 |
+| Senhas erradas seguidas na mesma conta | "Account locked, too many failed attempts. Please contact the administrator." (tentativa exata: RE-02) | RN27 | novo  |
+| Conta bloqueada + senha certa          | Continua bloqueada                                                                                     | RN27 | novo  |
+
+```gherkin
+# language: pt
+Funcionalidade: Entrar na conta
+
+  Cenário: login com credenciais válidas
+    Dado que estou na página de login
+    Quando informo o e-mail e a senha de uma conta cadastrada
+    E clico em "Login"
+    Então sou levado para a área "My account"
+
+  Cenário: e-mail não cadastrado recebe a mensagem genérica
+    Dado que estou na página de login
+    Quando informo um e-mail que não está cadastrado e qualquer senha
+    E clico em "Login"
+    Então vejo "Invalid email or password"
+    E continuo na página de login
+
+  Esquema do Cenário: campo obrigatório vazio
+    Dado que estou na página de login
+    Quando deixo o campo <campo> vazio e preencho o outro
+    E clico em "Login"
+    Então vejo "<mensagem>"
+
+    Exemplos:
+      | campo  | mensagem             |
+      | e-mail | Email is required    |
+      | senha  | Password is required |
+
+  @conta-descartavel
+  Cenário: conta bloqueada depois de senhas erradas seguidas
+    Dado uma conta descartável sem tentativas de login com erro
+    Quando informo a senha errada 3 vezes seguidas
+    Então vejo "Account locked, too many failed attempts. Please contact the administrator."
+    E a senha correta também não permite entrar
+```
+
 ### US-02 – Criar uma conta
 
 **Cartão:** Como visitante, quero criar uma conta, para comprar sem preencher meus dados a cada pedido.
@@ -68,6 +131,52 @@ Todas as RN01–RN29 aparecem em pelo menos uma história. A RN25 aparece em dua
 - Com os 12 campos válidos, a conta é criada (RN03).
 - Cada campo vazio mostra a sua mensagem (RN03).
 - Data fora do formato YYYY-MM-DD, e-mail inválido e senha com menos de 6 caracteres ou caractere inválido são rejeitados com a mensagem da regra (RN04–RN06).
+
+**Critérios de aceite:**
+
+| Condição                                        | Resultado esperado                                    | RN   | CT       |
+| ----------------------------------------------- | ----------------------------------------------------- | ---- | -------- |
+| Os 12 campos válidos, e-mail novo, senha com 6+ | Conta criada (tela seguinte: RE-13)                   | RN03 | CT-06    |
+| Um campo obrigatório vazio por vez              | Só a mensagem daquele campo (ex.: "City is required") | RN03 | CT-07a–l |
+| Data de nascimento fora de YYYY-MM-DD           | "Please enter a valid date in YYYY-MM-DD format."     | RN04 | CT-08    |
+| E-mail sem formato (ex.: `abc`)                 | "Email format is invalid"                             | RN05 | CT-09    |
+| Senha com 5 caracteres                          | "Password must be minimal 6 characters long."         | RN06 | CT-10    |
+| Senha com 6 caracteres                          | Sem erro de senha                                     | RN06 | CT-11    |
+| Senha com caractere inválido (conjunto: RE-11)  | "Password can not include invalid characters."        | RN06 | CT-12    |
+
+```gherkin
+# language: pt
+Funcionalidade: Criar uma conta
+
+  Cenário: cadastro com todos os dados válidos
+    Dado que estou na página de registro
+    Quando preencho os 12 campos com dados válidos e um e-mail ainda não cadastrado
+    E clico em "Register"
+    Então a conta é criada
+
+  Esquema do Cenário: limite mínimo da senha
+    Dado que estou na página de registro com os outros campos válidos
+    Quando informo uma senha com <tamanho> caracteres
+    E clico em "Register"
+    Então <resultado>
+
+    Exemplos:
+      | tamanho | resultado                                                   |
+      | 6       | não vejo erro de senha                                      |
+      | 5       | vejo "Password must be minimal 6 characters long."          |
+
+  Cenário: data de nascimento em outro formato
+    Dado que estou na página de registro com os outros campos válidos
+    Quando informo a data de nascimento "15/01/1990"
+    E clico em "Register"
+    Então vejo "Please enter a valid date in YYYY-MM-DD format."
+
+  Cenário: e-mail sem formato válido
+    Dado que estou na página de registro com os outros campos válidos
+    Quando informo o e-mail "abc"
+    E clico em "Register"
+    Então vejo "Email format is invalid"
+```
 
 ### US-03 – Trocar e recuperar a senha
 
@@ -86,6 +195,43 @@ Todas as RN01–RN29 aparecem em pelo menos uma história. A RN25 aparece em dua
 - Depois da troca, o login funciona com a nova senha.
 - A recuperação mostra uma mensagem sem revelar se o e-mail existe.
 
+**Critérios de aceite** (todos `@a-observar`: não há RN; as mensagens saem da exploração):
+
+| Condição                                             | Resultado esperado (hipótese)                             | RN          | CT   |
+| ---------------------------------------------------- | --------------------------------------------------------- | ----------- | ---- |
+| Senha atual correta + nova senha válida e confirmada | Senha trocada; o login passa a funcionar com a nova senha | —           | novo |
+| Senha atual errada                                   | Troca rejeitada                                           | —           | novo |
+| Nova senha diferente da confirmação                  | Troca rejeitada                                           | —           | novo |
+| Nova senha com menos de 6 caracteres                 | Rejeitada como no registro                                | RN06 (hip.) | novo |
+| Recuperação com e-mail cadastrado ou não             | A mesma resposta, sem revelar se o e-mail existe          | —           | novo |
+
+```gherkin
+# language: pt
+@a-observar
+Funcionalidade: Trocar e recuperar a senha
+
+  @conta-descartavel
+  Cenário: troca de senha com a senha atual correta
+    Dado que estou logado com uma conta descartável, na página de perfil
+    Quando informo a senha atual, uma nova senha válida e a mesma confirmação
+    E confirmo a troca
+    Então a senha é trocada
+    E consigo entrar na conta com a nova senha
+
+  Cenário: troca rejeitada com a senha atual errada
+    Dado que estou logado, na página de perfil
+    Quando informo uma senha atual errada e uma nova senha válida
+    E confirmo a troca
+    Então a troca é rejeitada
+
+  Cenário: recuperação não revela se o e-mail existe
+    Dado que estou na página "Forgot password"
+    Quando peço a recuperação para um e-mail cadastrado e depois para um não cadastrado
+    Então a resposta é a mesma nos dois casos
+```
+
+> Atenção: a troca de senha altera a conta. Rodar só com conta descartável, para não quebrar o login do CI.
+
 ### US-04 – Falar com a loja
 
 **Cartão:** Como visitante, quero enviar uma mensagem para a loja, para tirar dúvidas antes de comprar.
@@ -99,6 +245,36 @@ Todas as RN01–RN29 aparecem em pelo menos uma história. A RN25 aparece em dua
 - Com nome, sobrenome, e-mail, assunto e mensagem preenchidos, a mensagem é enviada (RN07).
 - Cada campo vazio mostra a sua mensagem (RN07).
 - Mensagem com menos de 50 caracteres é rejeitada (RN08).
+
+**Critérios de aceite:**
+
+| Condição                                 | Resultado esperado                                       | RN   | CT       |
+| ---------------------------------------- | -------------------------------------------------------- | ---- | -------- |
+| Os 5 campos preenchidos, mensagem com 50 | Mensagem enviada (confirmação: RE-15)                    | RN07 | CT-14    |
+| Um campo vazio por vez                   | Só a mensagem daquele campo (ex.: "Subject is required") | RN07 | CT-15a–e |
+| Mensagem com 49 caracteres               | "Message must be minimal 50 characters"                  | RN08 | CT-16    |
+
+```gherkin
+# language: pt
+Funcionalidade: Falar com a loja
+
+  Esquema do Cenário: limite mínimo da mensagem
+    Dado que estou na página de contato com nome, sobrenome, e-mail e assunto preenchidos
+    Quando escrevo uma mensagem com <tamanho> caracteres
+    E clico em "Send"
+    Então <resultado>
+
+    Exemplos:
+      | tamanho | resultado                                         |
+      | 50      | a mensagem é enviada                              |
+      | 49      | vejo "Message must be minimal 50 characters"      |
+
+  Cenário: assunto vazio
+    Dado que estou na página de contato com os outros campos preenchidos
+    Quando deixo o assunto vazio
+    E clico em "Send"
+    Então vejo "Subject is required"
+```
 
 ### US-05 – Encontrar produtos no catálogo
 
@@ -118,6 +294,58 @@ Todas as RN01–RN29 aparecem em pelo menos uma história. A RN25 aparece em dua
 - A observar: cada filtro mostra só produtos que atendem ao filtro.
 - A observar: a paginação mostra no máximo 9 produtos por página, sem repetir produtos entre páginas.
 
+**Critérios de aceite:**
+
+| Condição                                 | Resultado esperado                                                     | RN          | CT    |
+| ---------------------------------------- | ---------------------------------------------------------------------- | ----------- | ----- |
+| Busca com resultado (ex.: `plier`)       | Só produtos com o termo no nome (sem fixar a quantidade: a massa muda) | RN26 (hip.) | CT-65 |
+| Busca sem resultado (ex.: `zzzzz`)       | "0 products found for 'zzzzz'" e "There are no products found."        | RN26        | CT-66 |
+| Ordenação por nome, preço ou CO₂         | Lista na ordem escolhida (`@a-observar`)                               | —           | novo  |
+| Filtro de preço, categoria, marca ou eco | Só produtos que atendem ao filtro (`@a-observar`)                      | —           | novo  |
+| Navegar entre páginas                    | No máximo 9 produtos por página, sem repetir produtos (`@a-observar`)  | —           | novo  |
+
+```gherkin
+# language: pt
+Funcionalidade: Encontrar produtos no catálogo
+
+  Cenário: busca com resultado
+    Dado que estou no catálogo
+    Quando busco por "plier"
+    Então todos os produtos listados têm "plier" no nome
+
+  Cenário: busca sem resultado
+    Dado que estou no catálogo
+    Quando busco por "zzzzz"
+    Então vejo "0 products found for 'zzzzz'"
+    E vejo "There are no products found."
+
+  @a-observar
+  Esquema do Cenário: ordenação do catálogo
+    Dado que estou no catálogo
+    Quando ordeno por "<ordem>"
+    Então os produtos aparecem em ordem <criterio>
+
+    Exemplos:
+      | ordem                 | criterio                     |
+      | Name (A - Z)          | alfabética crescente         |
+      | Price (High - Low)    | de preço decrescente         |
+
+  @a-observar
+  Cenário: filtro por faixa de preço
+    Dado que estou no catálogo
+    Quando limito a faixa de preço
+    Então todos os produtos listados têm preço dentro da faixa
+
+  @a-observar
+  Cenário: paginação sem repetição
+    Dado que estou no catálogo
+    Quando passo da página 1 para a página 2
+    Então cada página mostra no máximo 9 produtos
+    E nenhum produto da página 1 aparece na página 2
+```
+
+> Os rótulos exatos da ordenação ("Name (A - Z)", "Price (High - Low)") são hipóteses a confirmar no site.
+
 ### US-06 – Ver um produto e favoritar
 
 **Cartão:** Como visitante, quero ver os detalhes de um produto e escolher a quantidade, para decidir a compra; como cliente, quero favoritar produtos para voltar a eles depois.
@@ -131,6 +359,50 @@ Todas as RN01–RN29 aparecem em pelo menos uma história. A RN25 aparece em dua
 - A quantidade fica entre 1 e 99; acima de 99, vira 99 com aviso (RN09).
 - Produto sem estoque não pode ir ao carrinho (RN10).
 - Favoritar sem login mostra o aviso de não autorizado; logado, o produto vai para os favoritos (RN11).
+
+**Critérios de aceite:**
+
+| Condição                               | Resultado esperado                                                     | RN   | CT    |
+| -------------------------------------- | ---------------------------------------------------------------------- | ---- | ----- |
+| Quantidade 99 + "Add to cart"          | "Product added to shopping cart."                                      | RN09 | CT-20 |
+| Quantidade 1 + botão −                 | Continua 1                                                             | RN09 | CT-18 |
+| Quantidade acima de 99                 | Vira 99, com "You can order at most 99 of this product."               | RN09 | CT-21 |
+| Quantidade 0 digitada                  | `@a-observar` (RE-16)                                                  | RN09 | CT-19 |
+| Produto sem estoque                    | "Out of stock" visível e "Add to cart" desabilitado                    | RN10 | CT-22 |
+| Visitante clica em "Add to favourites" | "Unauthorized, can not add product to your favorite list."; nada salvo | RN11 | CT-23 |
+| Cliente clica em "Add to favourites"   | O produto aparece em My favorites                                      | RN11 | CT-24 |
+
+```gherkin
+# language: pt
+Funcionalidade: Ver um produto e favoritar
+
+  Cenário: adicionar a quantidade máxima ao carrinho
+    Dado que estou na página de um produto em estoque
+    Quando informo a quantidade 99
+    E clico em "Add to cart"
+    Então vejo "Product added to shopping cart."
+
+  Cenário: cliente favorita um produto
+    Dado que estou logado, na página de um produto fora dos meus favoritos
+    Quando clico em "Add to favourites"
+    Então o produto aparece em "My favorites"
+
+  Cenário: quantidade acima do máximo
+    Dado que estou na página de um produto em estoque
+    Quando informo a quantidade 1000
+    Então a quantidade vira 99
+    E vejo "You can order at most 99 of this product."
+
+  Cenário: produto sem estoque
+    Dado que estou na página de um produto sem estoque
+    Então vejo "Out of stock"
+    E o botão "Add to cart" está desabilitado
+
+  Cenário: visitante tenta favoritar
+    Dado que não estou logado, na página de um produto
+    Quando clico em "Add to favourites"
+    Então vejo "Unauthorized, can not add product to your favorite list."
+```
 
 ### US-07 – Montar o carrinho
 
@@ -146,6 +418,48 @@ Todas as RN01–RN29 aparecem em pelo menos uma história. A RN25 aparece em dua
 - Adicionar um produto mostra o aviso e atualiza o badge (RN12).
 - Preço da linha = quantidade × preço unitário; total = soma das linhas (RN13).
 - Quantidade 0 ou negativa volta para 1; acima de 99 vira 99 (RN29).
+
+**Critérios de aceite:**
+
+| Condição                                            | Resultado esperado                                       | RN   | CT    |
+| --------------------------------------------------- | -------------------------------------------------------- | ---- | ----- |
+| Adicionar Combination Pliers ($14.15), quantidade 1 | "Product added to shopping cart."; linha e total $14.15  | RN12 | CT-26 |
+| O mesmo produto com quantidade 2                    | Linha e total $28.30                                     | RN13 | CT-27 |
+| Combination Pliers ($14.15) + Pliers ($12.01)       | Linhas $14.15 e $12.01; total $26.16                     | RN13 | CT-28 |
+| Alterar a quantidade no carrinho para 3             | Linha e total recalculados para $42.45                   | RN13 | CT-29 |
+| Quantidade 0 ou negativa no carrinho                | Volta para 1                                             | RN29 | CT-25 |
+| Quantidade acima de 99 no carrinho                  | Vira 99, com "You can order at most 99 of this product." | RN29 | novo  |
+| Valor do badge com 2 produtos (qtd 3 + 1)           | `@a-observar` (RE-17)                                    | RN12 | novo  |
+
+> Os preços vêm da massa pública observada na E0. Na automação, comparar o total com a soma das linhas, e não com valores fixos.
+
+```gherkin
+# language: pt
+Funcionalidade: Montar o carrinho
+
+  Esquema do Cenário: total do carrinho
+    Dado que o carrinho está vazio
+    Quando adiciono <itens>
+    Então cada linha mostra quantidade × preço unitário
+    E o total é <total>
+
+    Exemplos:
+      | itens                                         | total  |
+      | 1 Combination Pliers                          | $14.15 |
+      | 2 Combination Pliers                          | $28.30 |
+      | 1 Combination Pliers e 1 Pliers               | $26.16 |
+
+  Esquema do Cenário: quantidade fora da faixa no carrinho
+    Dado que tenho 1 item no carrinho
+    Quando altero a quantidade para <digitado>
+    Então a quantidade fica <final>
+
+    Exemplos:
+      | digitado | final |
+      | 0        | 1     |
+      | -1       | 1     |
+      | 100      | 99    |
+```
 
 ### US-08 – Identificar-se e informar o endereço
 
@@ -163,6 +477,50 @@ Todas as RN01–RN29 aparecem em pelo menos uma história. A RN25 aparece em dua
 - Os passos seguem a ordem Cart → Sign in → Billing → Payment (RN14).
 - O passo 2 aceita login ou convidado com e-mail, nome e sobrenome (RN15).
 - O endereço só avança com os 6 campos preenchidos (RN16).
+
+**Critérios de aceite:**
+
+| Condição                                             | Resultado esperado                                      | RN   | CT       |
+| ---------------------------------------------------- | ------------------------------------------------------- | ---- | -------- |
+| Cliente logado com item no carrinho avança os passos | Cart → Sign in → Billing Address → Payment, nessa ordem | RN14 | CT-30    |
+| Convidado com e-mail, nome e sobrenome               | Avança para o Billing                                   | RN15 | CT-35    |
+| Convidado com e-mail inválido                        | Não avança (mensagem: RE-14)                            | RN15 | CT-36    |
+| Convidado com um campo vazio                         | Não avança                                              | RN15 | CT-37a–c |
+| Sem login nem convidado                              | Não há como ir ao Billing                               | RN14 | CT-32    |
+| Os 6 campos do endereço preenchidos                  | `proceed-3` habilitado                                  | RN16 | CT-34    |
+| Um campo do endereço vazio por vez                   | `proceed-3` desabilitado                                | RN16 | CT-33a–f |
+
+```gherkin
+# language: pt
+Funcionalidade: Identificar-se e informar o endereço
+
+  Cenário: cliente percorre os passos até o pagamento
+    Dado que estou logado e tenho um item no carrinho
+    Quando avanço do carrinho para a identificação
+    E avanço da identificação para o endereço
+    E preencho os 6 campos do endereço e avanço
+    Então estou no passo "Payment"
+
+  Cenário: compra como convidado
+    Dado que não estou logado e tenho um item no carrinho, no passo de identificação
+    Quando escolho "Continue as Guest" e informo e-mail, nome e sobrenome válidos
+    E confirmo como convidado
+    Então avanço para o passo de endereço
+
+  Esquema do Cenário: endereço incompleto não avança
+    Dado que estou no passo de endereço
+    Quando deixo o campo <campo> vazio e preencho os outros
+    Então o botão para avançar fica desabilitado
+
+    Exemplos:
+      | campo  |
+      | país   |
+      | CEP    |
+      | número |
+      | rua    |
+      | cidade |
+      | estado |
+```
 
 ### US-09 – Pagar sem cartão
 
@@ -185,6 +543,78 @@ Todas as RN01–RN29 aparecem em pelo menos uma história. A RN25 aparece em dua
 - Vale-presente: número com 16 e código com 4 letras ou dígitos (RN24).
 - Pagamento válido mostra "Payment was successful" (RN25).
 
+**Critérios de aceite** (pré-condição: no passo Payment, com endereço válido):
+
+| Condição                                                        | Resultado esperado                                                         | RN   | CT       |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------- | ---- | -------- |
+| Cash on Delivery                                                | "Check payment" habilitado, sem campos extras; "Payment was successful"    | RN19 | CT-56    |
+| Bank Transfer: `Test Bank`, `Test User`, `12345678`             | "Payment was successful"                                                   | RN18 | CT-53    |
+| Buy Now Pay Later com 3, 6, 9 ou 12 parcelas                    | "Payment was successful"                                                   | RN23 | CT-57a–d |
+| Gift Card com número de 16 e código de 4 letras/dígitos         | "Payment was successful" (`@a-observar`: a E0 só viu o botão habilitar)    | RN24 | CT-59    |
+| Nenhuma forma escolhida                                         | "Check payment" desabilitado                                               | RN17 | CT-39    |
+| Nome do banco com dígito (`Bank1`)                              | "Bank name can only contain letters and spaces."                           | RN18 | CT-54    |
+| Um campo do Bank Transfer vazio por vez                         | "Check payment" desabilitado                                               | RN18 | CT-55a–c |
+| Buy Now Pay Later sem parcela                                   | "Check payment" desabilitado                                               | RN23 | CT-58    |
+| Número do vale com 15 ou 17                                     | "Please enter a valid gift card number: exactly 16 letters and/or digits." | RN24 | CT-60/61 |
+| Código do vale com 3 ou 5                                       | "Please enter a valid validation code: exactly 4 letters and/or digits."   | RN24 | CT-62/63 |
+| Trocar Gift Card → Credit Card sem preencher (`@bug-conhecido`) | "Check payment" desabilitado (hoje fica habilitado: RE-10)                 | RN17 | CT-52    |
+
+```gherkin
+# language: pt
+Funcionalidade: Pagar sem cartão
+
+  Cenário: pagamento na entrega
+    Dado que estou no passo de pagamento
+    Quando escolho "Cash on Delivery"
+    E clico em "Check payment"
+    Então vejo "Payment was successful"
+
+  Cenário: pagamento por transferência
+    Dado que estou no passo de pagamento
+    Quando escolho "Bank Transfer" e informo banco "Test Bank", titular "Test User" e conta "12345678"
+    E clico em "Check payment"
+    Então vejo "Payment was successful"
+
+  Esquema do Cenário: pagamento parcelado
+    Dado que estou no passo de pagamento
+    Quando escolho "Buy Now Pay Later" com <parcelas> parcelas
+    E clico em "Check payment"
+    Então vejo "Payment was successful"
+
+    Exemplos:
+      | parcelas |
+      | 3        |
+      | 6        |
+      | 9        |
+      | 12       |
+
+  Cenário: sem forma de pagamento
+    Dado que estou no passo de pagamento
+    Quando não escolho nenhuma forma de pagamento
+    Então o botão "Check payment" está desabilitado
+
+  Cenário: nome do banco com dígito
+    Dado que estou no passo de pagamento com "Bank Transfer" escolhido
+    Quando informo o nome do banco "Bank1" e saio do campo
+    Então vejo "Bank name can only contain letters and spaces."
+
+  Esquema do Cenário: tamanho do número do vale-presente
+    Dado que estou no passo de pagamento com "Gift Card" escolhido
+    Quando informo um número com <tamanho> letras ou dígitos e saio do campo
+    Então vejo "Please enter a valid gift card number: exactly 16 letters and/or digits."
+
+    Exemplos:
+      | tamanho |
+      | 15      |
+      | 17      |
+
+  @bug-conhecido
+  Cenário: trocar de forma de pagamento não libera o botão
+    Dado que estou no passo de pagamento com "Gift Card" escolhido
+    Quando troco para "Credit Card" sem preencher nenhum campo
+    Então o botão "Check payment" está desabilitado
+```
+
 ### US-10 – Pagar com cartão de crédito
 
 **Cartão:** Como cliente ou convidado, quero pagar com cartão de crédito, para concluir a compra sem sair da loja.
@@ -203,6 +633,58 @@ Todas as RN01–RN29 aparecem em pelo menos uma história. A RN25 aparece em dua
 - Titular só com letras sem acento e espaços (RN28).
 - Pagamento válido mostra "Payment was successful" (RN25).
 
+**Critérios de aceite** (pré-condição: no passo Payment, com "Credit Card" escolhido e os outros campos válidos):
+
+| Condição                                                    | Resultado esperado                             | RN   | CT       |
+| ----------------------------------------------------------- | ---------------------------------------------- | ---- | -------- |
+| `1111-1111-1111-1111`, mês seguinte, CVV `123`, `Test User` | "Payment was successful"                       | RN25 | CT-40    |
+| CVV com 4 dígitos                                           | Sem erro de CVV                                | RN22 | CT-48    |
+| Validade no mês atual                                       | Aceita (RE-04)                                 | RN21 | CT-45    |
+| Número `1`                                                  | "Invalid card number format."                  | RN20 | CT-41    |
+| Validade `1`                                                | "Invalid date format. Use MM/YYYY."            | RN21 | CT-43    |
+| Validade no mês anterior                                    | "Expiration date must be in the future."       | RN21 | CT-44    |
+| CVV com 2 ou 5 dígitos                                      | "CVV must be 3 or 4 digits."                   | RN22 | CT-47/49 |
+| Titular `Jo1`                                               | "Check payment" desabilitado, **sem mensagem** | RN28 | CT-50    |
+
+```gherkin
+# language: pt
+Funcionalidade: Pagar com cartão de crédito
+
+  Cenário: pagamento aprovado com cartão válido
+    Dado que estou no passo de pagamento com um item no carrinho
+    Quando escolho "Credit Card" e informo número, validade, CVV e titular válidos
+    E clico em "Check payment"
+    Então vejo "Payment was successful"
+
+  Cenário: validade no mês atual é aceita
+    Dado que estou no passo de pagamento com "Credit Card" escolhido
+    Quando informo a validade com o mês e o ano atuais
+    Então não vejo erro de validade
+
+  Esquema do Cenário: limites do CVV
+    Dado que estou no passo de pagamento com "Credit Card" escolhido
+    Quando informo um CVV com <digitos> dígitos e saio do campo
+    Então <resultado>
+
+    Exemplos:
+      | digitos | resultado                              |
+      | 3       | não vejo erro de CVV                   |
+      | 4       | não vejo erro de CVV                   |
+      | 2       | vejo "CVV must be 3 or 4 digits."      |
+      | 5       | vejo "CVV must be 3 or 4 digits."      |
+
+  Cenário: validade vencida
+    Dado que estou no passo de pagamento com "Credit Card" escolhido
+    Quando informo a validade do mês anterior e saio do campo
+    Então vejo "Expiration date must be in the future."
+
+  Cenário: titular com dígito é rejeitado sem mensagem
+    Dado que estou no passo de pagamento com "Credit Card" e os outros campos válidos
+    Quando informo o titular "Jo1"
+    Então o botão "Check payment" está desabilitado
+    E nenhuma mensagem de erro é exibida
+```
+
 ### US-11 – Consultar as faturas
 
 **Cartão:** Como cliente, quero consultar as faturas dos meus pedidos, para conferir o que comprei e quanto paguei.
@@ -219,6 +701,32 @@ Todas as RN01–RN29 aparecem em pelo menos uma história. A RN25 aparece em dua
 - A fatura mostra os mesmos itens, quantidades e total do carrinho pago.
 - Total da fatura = soma das linhas, considerando o desconto quando houver.
 
+**Critérios de aceite** (todos `@a-observar`: não há RN):
+
+| Condição                              | Resultado esperado (hipótese)                             | RN          | CT   |
+| ------------------------------------- | --------------------------------------------------------- | ----------- | ---- |
+| Pedido concluído                      | Uma nova fatura aparece em My invoices                    | RN25 (hip.) | novo |
+| Abrir a fatura do pedido              | Mesmos itens, quantidades e preços do carrinho pago       | RN13 (hip.) | novo |
+| Fatura sem desconto                   | Total = soma das linhas                                   | RN13 (hip.) | novo |
+| Fatura com desconto (condição: RE-18) | Linha com preço com desconto e percentual; total coerente | —           | novo |
+
+```gherkin
+# language: pt
+@a-observar
+Funcionalidade: Consultar as faturas
+
+  Cenário: pedido concluído gera fatura
+    Dado que conclui um pedido com "Cash on Delivery"
+    Quando abro "My invoices"
+    Então vejo uma nova fatura para o pedido
+
+  Cenário: fatura confere com o carrinho pago
+    Dado que conclui um pedido com 2 unidades de um produto
+    Quando abro a fatura desse pedido
+    Então a linha mostra quantidade 2 e o mesmo preço unitário do carrinho
+    E o total é igual à soma das linhas
+```
+
 ### US-12 – Alugar um equipamento
 
 **Cartão:** Como visitante ou cliente, quero alugar um equipamento pesado por hora, para usar sem precisar comprar.
@@ -232,6 +740,36 @@ Todas as RN01–RN29 aparecem em pelo menos uma história. A RN25 aparece em dua
 
 - Cada equipamento mostra o preço por hora.
 - O aluguel vai para o carrinho com a duração escolhida, e o total = horas × preço por hora.
+
+**Critérios de aceite** (todos `@a-observar`: área não verificada na E0):
+
+| Condição                                   | Resultado esperado (hipótese)                       | RN  | CT   |
+| ------------------------------------------ | --------------------------------------------------- | --- | ---- |
+| Abrir um equipamento em Rentals            | Preço por hora visível                              | —   | novo |
+| Escolher a duração e adicionar ao carrinho | Linha com a duração; total = horas × preço por hora | —   | novo |
+
+```gherkin
+# language: pt
+@a-observar
+Funcionalidade: Alugar um equipamento
+
+  Cenário: aluguel calculado por hora
+    Dado que estou na página de um equipamento em "Rentals"
+    Quando escolho uma duração em horas e adiciono ao carrinho
+    Então o total da linha é a duração multiplicada pelo preço por hora
+```
+
+## Resumo dos critérios de aceite
+
+| Item                                       | Quantidade              |
+| ------------------------------------------ | ----------------------- |
+| Linhas de regra (tabelas)                  | 73                      |
+| Linhas ligadas a casos que já existem (CT) | 55                      |
+| Linhas sem caso ("novo")                   | 18                      |
+| Cenários Gherkin (12 funcionalidades)      | 43                      |
+| Histórias só com hipóteses (`@a-observar`) | 3 (US-03, US-11, US-12) |
+
+As linhas "novo" viram casos de teste nos passos 6 a 9. As hipóteses `@a-observar` só viram casos depois da exploração (passo 14).
 
 ## Verificação INVEST
 
