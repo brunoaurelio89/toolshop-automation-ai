@@ -103,7 +103,7 @@ Todo o código desta etapa foi gerado pelo Claude Code e revisado contra as regr
 
 | O que a IA fez                                                                                                                        | Correção                                                                                                                              | Código ([metricas-ia.md](metricas-ia.md)) |
 | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Marcou o login válido com `@RN01 @RN02`                                                                                               | Trocado por `@RN01 @CT-01`, conferindo o `tesCases.md`                                                                                | OUT                                       |
+| Marcou o login válido com `@RN01 @RN02`                                                                                               | Trocado por `@RN01 @CT-01`, conferindo o [`e5-casos-de-teste.md`](e5-casos-de-teste.md)                                               | OUT                                       |
 | O plano do teste negativo (Notion, 22/11) usava a conta real com senha errada (CT-04), o que bloquearia a conta na 3ª execução (RN27) | Plano corrigido em 26/11 às 20h51, 22 minutos antes da branch: e-mail inexistente. No código, o teste foi renomeado e ligado ao CT-05 | OUT (dado de teste perigoso)              |
 | O plugin do Playwright avisou sobre o `test.skip` das credenciais                                                                     | Liberado só o skip com condição, sem desligar a regra                                                                                 | OUT                                       |
 
@@ -112,8 +112,8 @@ Todo o código desta etapa foi gerado pelo Claude Code e revisado contra as regr
 ## Pendências para as próximas etapas
 
 - **Conta de teste própria:** o `.env` local usa por enquanto a conta demo pública `customer2`, que é compartilhada. Trocar antes da E7, quando os testes começarem a mexer em carrinho e pedidos.
-- **E4:** credenciais nos GitHub Secrets, smoke no PR e só chromium no workflow (hoje o [playwright.yml](../.github/workflows/playwright.yml) ainda instala todos os navegadores).
+- ~~**E4:** credenciais nos GitHub Secrets, smoke no PR e só chromium no workflow (o `playwright.yml` instalava todos os navegadores).~~ Resolvido na E4 ([e4-ci-cd.md](e4-ci-cd.md)).
 - **E7a:** login uma vez com sessão salva (`tests/setup/auth.setup.ts`).
-- **Formatação:** 6 arquivos que já estavam na `main` não passam no `prettier --check` (ex.: `playwright.yml`, `metricas-ia.md`). Corrigir num PR `fix/` separado.
+- **Formatação:** 6 arquivos que já estavam na `main` não passavam no `prettier --check`. Os documentos (`metricas-ia.md`, `instalacoes.md`) foram corrigidos em 29/11/2026 e o `playwright.yml` saiu na E4. Faltam 3 arquivos de configuração: `.github/ISSUE_TEMPLATE/bug_report.yml`, `.prettierrc` e `.vscode/settings.json`.
 
 Para instalar e rodar, veja a seção **Como rodar (E3)** do [README](../README.md#como-rodar-e3).

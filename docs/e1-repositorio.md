@@ -6,8 +6,8 @@ Como o repositório está organizado e quais regras toda mudança segue até che
 
 - Público no GitHub, com `main` como branch padrão.
 - `.gitattributes` força final de linha LF em qualquer sistema operacional (o Prettier espera `lf`).
-- ESLint e Prettier configurados (`npm run lint` e `npm run format`). Detalhes em [Instalacoes.md](Instalacoes.md).
-- Primeiro workflow de CI em [.github/workflows/playwright.yml](../.github/workflows/playwright.yml). O pipeline completo fica para o E4.
+- ESLint e Prettier configurados (`npm run lint` e `npm run format`). Detalhes em [instalacoes.md](instalacoes.md).
+- Primeiro workflow de CI: o `playwright.yml` gerado pelo `npm init playwright`. Na E4 ele foi substituído pelo `pr.yml` e pelo `regressao.yml` (ver [e4-ci-cd.md](e4-ci-cd.md)).
 
 ## Estratégia de branches
 

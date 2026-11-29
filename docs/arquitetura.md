@@ -2,7 +2,7 @@
 
 Desenho da suíte de testes do Toolshop com **Playwright Test + TypeScript**. A arquitetura é em camadas e cada camada tem uma responsabilidade só: o teste diz **o que** validar, o Page Object sabe **como** usar a tela, o cliente de API **prepara** os cenários e a configuração define **onde** a suíte roda.
 
-Base do desenho: [E0 – Exploração](e0-exploracao.md) (regras RN01–RN29 e seletores) e [E5 – Casos de teste](tesCases.md) (CT-xx).
+Base do desenho: [E0 – Exploração](e0-exploracao.md) (regras RN01–RN29 e seletores) e [E5 – Casos de teste](e5-casos-de-teste.md) (CT-xx).
 
 ## 1. Diagrama de camadas
 
@@ -54,8 +54,12 @@ toolshop-automation-ai/
 │   └── pull_request_template.md
 ├── docs/
 │   ├── e0-exploracao.md       → E0: regras e seletores
-│   ├── tesCases.md            → E5: casos CT-xx (fonte das tags)
+│   ├── e1-repositorio.md      → E1: repositório e fluxo de trabalho
 │   ├── arquitetura.md         → E2: este documento
+│   ├── e3-setup-playwright.md → E3: instalação e primeiro teste
+│   ├── e4-ci-cd.md            → E4: workflows, secrets e regra da main
+│   ├── e5-casos-de-teste.md   → E5: casos CT-xx (fonte das tags)
+│   ├── instalacoes.md         → guia de instalação das ferramentas
 │   └── metricas-ia.md         → E9
 ├── src/
 │   ├── config/env.ts          → TEST_ENV → { uiURL, apiURL } e credenciais do .env
@@ -103,7 +107,7 @@ Configuração base do `playwright.config.ts`:
 | Cliente de API para preparar cenários          | Criar carrinho pela API é mais rápido e estável. Busca e filtros usam o método HTTP `QUERY`, enviado com `request.fetch(url, { method: 'QUERY' })` |
 | Dados separados em `src/data`                  | Partições e valores-limite da E5 viram tabelas; o teste percorre as linhas e gera um caso por linha                                                |
 | Rastreabilidade por tags                       | `test('...', { tag: ['@RN22', '@CT-47'] })` liga o teste à regra e ao caso da E5, e `--grep` filtra a execução                                     |
-| Playwright puro, sem Gherkin                   | Os cenários já estão em `docs/tesCases.md` (tabelas Ação / Resultado esperado); uma camada Cucumber só acrescentaria manutenção                    |
+| Playwright puro, sem Gherkin                   | Os cenários já estão em `docs/e5-casos-de-teste.md` (tabelas Ação / Resultado esperado); uma camada Cucumber só acrescentaria manutenção           |
 | Testes anônimos sem sessão                     | Login, registro e busca usam `test.use({ storageState: { cookies: [], origins: [] } })`                                                            |
 
 ## 5. Regras da arquitetura
