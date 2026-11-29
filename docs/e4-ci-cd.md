@@ -135,10 +135,10 @@ O teste não tenta burlar a verificação do Cloudflare: ela é a proteção de 
 
 ## Resultado
 
-| Item                         | Resultado |
-| ---------------------------- | --------- |
-| Check `smoke` no PR          | ⏳        |
-| PR com teste quebrado        | ⏳        |
-| Regressão manual `normal`    | ⏳        |
-| Regressão manual `with-bugs` | ⏳        |
-| Pull Request                 | ⏳        |
+| Item                         | Resultado                                                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Check `smoke` no PR          | ✅ Verde em 55 s (lint + login inválido; login válido pulado no CI por causa do Cloudflare)                                          |
+| PR com teste quebrado        | ✅ [#17](https://github.com/brunoaurelio89/toolshop-automation-ai/pull/17): check `smoke` falhou, merge `BLOCKED`, fechado sem merge |
+| Regressão manual `normal`    | ⏳                                                                                                                                   |
+| Regressão manual `with-bugs` | ⏳                                                                                                                                   |
+| Pull Request                 | [#16](https://github.com/brunoaurelio89/toolshop-automation-ai/pull/16)                                                              |
