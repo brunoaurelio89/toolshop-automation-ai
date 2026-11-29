@@ -1,5 +1,7 @@
 # Toolshop Automation AI
 
+![CI](https://github.com/brunoaurelio89/toolshop-automation-ai/actions/workflows/pr.yml/badge.svg)
+
 Automação de testes E2E da loja [Toolshop](https://practicesoftwaretesting.com) com **Playwright + TypeScript**, usando **IA generativa** para apoiar o design dos cenários e o código dos testes, sempre com revisão humana.
 
 O foco é o **domínio de pagamento**: carrinho, checkout e as 5 formas de pagamento da loja, testados com técnicas do ISTQB CTFL (partição de equivalência, valor-limite, tabela de decisão e transição de estados).
@@ -20,7 +22,7 @@ O foco é o **domínio de pagamento**: carrinho, checkout e as 5 formas de pagam
 | E1    | [Repositório e fluxo de trabalho](docs/e1-repositorio.md)                | ✅     |
 | E2    | [Arquitetura](docs/arquitetura.md)                                       | ✅     |
 | E3    | [Instalação do Playwright e primeiro teste](docs/e3-setup-playwright.md) | ✅     |
-| E4    | CI/CD com GitHub Actions + relatório Allure                              | ⏳     |
+| E4    | [CI/CD com GitHub Actions](docs/e4-ci-cd.md) + relatório Allure          | ⏳     |
 | E5    | Cenários de teste com IA                                                 | ⏳     |
 | E6    | Plano de testes                                                          | ⏳     |
 | E7    | Automação: login, catálogo, carrinho e checkout                          | ⏳     |

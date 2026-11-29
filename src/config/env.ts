@@ -39,3 +39,6 @@ export const credentials = {
 };
 
 export const hasCredentials = credentials.email !== '' && credentials.password !== '';
+
+/** true no GitHub Actions (a variável CI é definida pelo próprio runner). */
+export const isCI = !!process.env.CI;
