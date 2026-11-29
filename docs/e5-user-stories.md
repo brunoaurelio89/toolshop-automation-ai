@@ -489,6 +489,7 @@ Funcionalidade: Montar o carrinho
 | Sem login nem convidado                              | Não há como ir ao Billing                               | RN14 | CT-32    |
 | Os 6 campos do endereço preenchidos                  | `proceed-3` habilitado                                  | RN16 | CT-34    |
 | Um campo do endereço vazio por vez                   | `proceed-3` desabilitado                                | RN16 | CT-33a–f |
+| Cliente com endereço no perfil chega ao endereço     | Parte dos campos já vem preenchida (quais: RE-21)       | RN16 | CT-34    |
 
 ```gherkin
 # language: pt
@@ -645,6 +646,7 @@ Funcionalidade: Pagar sem cartão
 | Validade no mês anterior                                    | "Expiration date must be in the future."       | RN21 | CT-44    |
 | CVV com 2 ou 5 dígitos                                      | "CVV must be 3 or 4 digits."                   | RN22 | CT-47/49 |
 | Titular `Jo1`                                               | "Check payment" desabilitado, **sem mensagem** | RN28 | CT-50    |
+| Titular com acento (`João Silva`)                           | "Check payment" desabilitado, **sem mensagem** | RN28 | novo     |
 
 ```gherkin
 # language: pt
@@ -763,13 +765,49 @@ Funcionalidade: Alugar um equipamento
 
 | Item                                       | Quantidade              |
 | ------------------------------------------ | ----------------------- |
-| Linhas de regra (tabelas)                  | 73                      |
-| Linhas ligadas a casos que já existem (CT) | 55                      |
-| Linhas sem caso ("novo")                   | 18                      |
+| Linhas de regra (tabelas)                  | 75                      |
+| Linhas ligadas a casos que já existem (CT) | 56                      |
+| Linhas sem caso ("novo")                   | 19                      |
 | Cenários Gherkin (12 funcionalidades)      | 43                      |
 | Histórias só com hipóteses (`@a-observar`) | 3 (US-03, US-11, US-12) |
 
 As linhas "novo" viram casos de teste nos passos 6 a 9. As hipóteses `@a-observar` só viram casos depois da exploração (passo 14).
+
+## Comparação com a IA (passo 5)
+
+**Método:** um subagente do Claude Code, isolado (sem acesso ao repositório nem a estas histórias), recebeu só o prompt do passo 5 e a tabela RN01–RN29 da E0. A saída bruta está em [`e5-ia-user-stories.md`](e5-ia-user-stories.md).
+
+| Item                        | Esta versão               | IA                                |
+| --------------------------- | ------------------------- | --------------------------------- |
+| Histórias                   | 12                        | 10                                |
+| RN cobertas                 | 29 de 29                  | 29 de 29                          |
+| Cenários Gherkin            | 43                        | 49                                |
+| Funções sem RN (RE-24)      | 4 histórias com hipóteses | Nenhuma (o prompt só tinha as RN) |
+| Regras inventadas (REG)     | —                         | **0**                             |
+| Achados da revisão estática | 25 (RE-01 a RE-25)        | 6 dos 25 + 1 novo (RE-26)         |
+
+### O que a IA errou
+
+| #   | Onde                                     | O que a IA gerou                                                                                                           | Revisão                                                                                 | Código |
+| --- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------ |
+| 1   | US01, US02, US04, US08, US09             | Sem o cenário positivo principal: login com sucesso, cadastro concluído, favoritar logado e pagamento aprovado em 4 formas | Esta versão tem os positivos (US-01, US-02, US-06, US-09 e US-10)                       | OUT    |
+| 2   | US01, US02, US03, US04, US07, US08, US09 | Negativos antes dos positivos                                                                                              | ATDD (4.5.3): positivos primeiro                                                        | OUT    |
+| 3   | US04, US08, US09                         | Oráculo fraco: "a quantidade é aceita", "o CVV é aceito", "a parcela é aceita"                                             | Resultado observável: sem mensagem de erro, ou "Payment was successful"                 | ASS    |
+| 4   | US02, US03, US04, US06, US07, US08       | IDs técnicos no Gherkin (`<campo>-error`, `add-to-cart`, `proceed-1`, `finish`)                                            | Critério em linguagem de negócio; o seletor fica no Page Object (regra 1 da E2)         | ARQ    |
+| 5   | US01 "Bloqueio após 3 senhas erradas"    | Usa "uma conta de cliente" qualquer                                                                                        | Só conta descartável: a RN27 bloqueia para sempre. É o mesmo erro do plano da E3        | OUT    |
+| 6   | US01 CA06                                | Errar 3 vezes a senha da conta admin                                                                                       | A regra existe, mas o admin do site público é compartilhado: descartado, fora do escopo | OUT    |
+
+Não foi erro da IA: as mensagens da RN24 saíram cortadas ("...exactly 16 letters and/or digits.") porque a evidência da E0 está cortada na tabela.
+
+### O que a IA trouxe e foi incorporado
+
+- **Pergunta nova:** quando a quantidade volta para 1 no carrinho, aparece alguma mensagem? Virou o **RE-26** em [`e5-casos-de-teste.md`](e5-casos-de-teste.md).
+- **Partição do titular com acento** (`João Silva`): nova linha na US-10.
+- **Endereço pré-preenchido** (RN16): nova linha na US-08.
+
+**Achados da revisão que a IA também levantou:** RE-02 (tentativa do bloqueio), RE-07 (titular sem mensagem), RE-09 (reação a campo vazio no Bank Transfer), RE-11 (caracteres inválidos da senha), RE-14 (validação do convidado) e RE-21 (campos pré-preenchidos). Ela não questionou a contradição RE-01 (o bloqueio revela que a conta existe) nem a RE-04 (a mensagem "no futuro" contra o mês atual aceito).
+
+**Conclusão:** a IA respeitou as regras (0 REG, 29 de 29 cobertas), mas não aplicou o processo: faltaram os positivos, a ordem do ATDD, oráculos observáveis e o cuidado com o dado de teste. Ela também questionou pouco a base: levantou 7 pontos em aberto, contra 25 da revisão estática. Dos 49 cenários, 3 ideias foram aproveitadas e nenhum cenário entrou sem mudança.
 
 ## Verificação INVEST
 
