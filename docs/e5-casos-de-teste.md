@@ -4,7 +4,10 @@ Modo: **Completo**. O domínio é financeiro (pagamento), tem faixas numéricas,
 
 ## 1. Resumo da base de teste
 
-- **Base de teste:** seção 2 de [`e0-exploracao.md`](e0-exploracao.md) (RN01–RN26), observada no Toolshop v5.0 em 22/11/2026. Não existe User Story formal: as regras foram inferidas da aplicação, então o oráculo é o comportamento e as mensagens observados.
+- **Base de teste:** duas fontes, revisadas uma contra a outra:
+  - **Spec oficial:** as [user stories da v5](https://github.com/testsmith-io/practice-software-testing/blob/3cb414a/docs/user-stories/v5.md) no repositório da Testsmith (commit `3cb414a`, 10/02/2026). Descrevem o comportamento **pretendido**. Foram encontradas em 28/11, durante a E5; os casos de 22/11 (CT-01 a CT-67) foram escritos sem elas.
+  - **Comportamento observado:** seção 2 de [`e0-exploracao.md`](e0-exploracao.md) (RN01–RN29), no site em 22 e 24/11/2026.
+- **Oráculo da automação:** o comportamento do site normal (RN). Quando a spec e o site divergem, a diferença vira um achado **SC-xx** (abaixo) e o caso segue o site, com a divergência anotada.
 - **Ator:** visitante anônimo, cliente logado ou convidado (guest).
 - **Áreas:** Login (RN01–02), Registro (RN03–06), Contato (RN07–08), Produto (RN09–11), Carrinho (RN12–13), Checkout (RN14–16), Pagamento (RN17–25), Catálogo (RN26).
 - **"A confirmar":** marca resultados esperados que o E0 não observou. Eles viram regra ou bug depois da primeira execução.
@@ -51,6 +54,56 @@ Antes de revisar os casos, as RN01–RN29 de [`e0-exploracao.md`](e0-exploracao.
 | RE-26 | RN29             | Omissão        | Quando a quantidade 0 ou negativa volta para 1 no carrinho, a regra não diz se aparece alguma mensagem. Achado trazido pela IA no passo 5.                 | Aparece aviso ao voltar para 1?                                                                | CT-25                                                                     |
 
 **Resumo:** 25 achados na revisão, mais o RE-26, trazido pela IA no passo 5. Dos 25 da revisão, são 11 omissões, 6 ambiguidades, 3 imprecisões, 3 inconsistências e 2 contradições. Dois já têm ação definida sem depender do site: RE-04 (mês atual aceito) e RE-25 (idioma EN). O RE-10 depende só de registrar a issue. No RE-24, a decisão de 28/11 foi incluir no escopo todas as funções sem RN.
+
+### Spec oficial v5 x comportamento observado
+
+No passo 6, a busca pelas regras da senha no [código-fonte público](https://github.com/testsmith-io/practice-software-testing) encontrou as user stories oficiais da v5. Elas foram usadas de três formas: responder os RE, comparar com o site e servir de base para as histórias em [`e5-user-stories.md`](e5-user-stories.md).
+
+A lista de bugs plantados da versão com bugs (`sprint5-with-bugs/testSessions/listOfBugs.md`) **não foi lida**, para não contaminar a comparação da E8.
+
+#### RE respondidos pela spec
+
+Fonte: spec v5 e, quando indicado, o código do sprint5 (`UserService.php`, `password.validators.ts`, `register.component.ts`).
+
+| RE    | Resposta                                                                                                                                                                                                                    | Efeito nos casos                                                      |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| RE-01 | **Confirmado no código:** o bloqueio só é verificado quando o e-mail existe; e-mail inexistente nunca bloqueia. A mensagem de bloqueio revela a conta. O "Forgot password" também dá erro para e-mail não cadastrado (AC4). | Contradição mantida: risco de enumeração de contas, candidato a issue |
+| RE-02 | O bloqueio aparece na **4ª** tentativa: a 3ª senha errada ainda mostra "Invalid email or password"; a conta já tem 3 falhas e a próxima tentativa recebe "Account locked…" (spec AC4; HTTP 423).                            | Limites da máquina de estados: 3 falhas → bloqueada, mensagem na 4ª   |
+| RE-03 | Um login correto **zera** o contador de falhas (código: `resetLoginAttempts`).                                                                                                                                              | Transições E1/E2 → logado voltam para E0                              |
+| RE-11 | A spec troca a regra: senha com **8+ caracteres, maiúscula, minúscula, número e símbolo**, com indicador de força. Ver SC-01.                                                                                               | P-06, B-06 e CT-10 a CT-12 dependem do SC-01                          |
+| RE-12 | Telefone só com dígitos; CEP numérico; data no formato ISO. Idade mínima e data futura não são definidas.                                                                                                                   | Novas partições de telefone e CEP; a data segue em aberto             |
+| RE-13 | Cadastro concluído **leva à página de login** (e envia e-mail). E-mail duplicado: "Email is already in use."                                                                                                                | Oráculos de CT-06, CT-11 e CT-13 fechados                             |
+| RE-14 | E-mail no formato RFC, com até 256 caracteres (no código: até 64 antes do `@`).                                                                                                                                             | Limites do e-mail                                                     |
+| RE-15 | Anexo opcional, só `.txt` e **0 KB**: "File should have a txt extension." e "File should be empty.". O assunto é uma lista com 6 opções. Espaços na mensagem: não respondido.                                               | Novos casos de anexo; CT-15 trata o assunto como lista                |
+| RE-16 | A quantidade digitada é limitada (nunca abaixo de 1). O máximo da spec diverge do site: ver SC-02.                                                                                                                          | CT-19: 0 volta para 1                                                 |
+| RE-18 | Há dois descontos: **15%** no subtotal quando o carrinho tem item de aluguel e item comum; e desconto por **localização** (5% a 25%, por cidade) em produtos marcados. Aparecem no carrinho e na fatura.                    | Nova tabela de decisão do total (passo 8)                             |
+| RE-19 | Pedido concluído: confirmação com o **número da fatura**, carrinho esvaziado e e-mail.                                                                                                                                      | Estado S5 e CT-31 ganham oráculo                                      |
+| RE-20 | Carrinho vazio: "Your shopping cart is empty". Voltar a um passo anterior: não respondido.                                                                                                                                  | Nova transição: checkout com carrinho vazio                           |
+| RE-21 | A spec diz que **todos** os campos do endereço vêm da conta; a E0 viu preenchimento parcial. Ver SC-07.                                                                                                                     | CT-34                                                                 |
+| RE-22 | Nome da conta: letras, dígitos, espaço, ponto, apóstrofo e hífen. Número da conta: só dígitos.                                                                                                                              | Novas partições do Bank Transfer                                      |
+| RE-23 | Busca com **3 a 40 caracteres**; a busca limpa os filtros ativos.                                                                                                                                                           | Limites 2/3 e 40/41 da busca                                          |
+| RE-24 | A spec cobre todas as funções do escopo: troca e recuperação de senha, filtros, ordenação, faturas e Rentals (aluguel de 1 a 10 horas).                                                                                     | US-03, US-05, US-11 e US-12 deixam de ser só hipóteses                |
+| RE-26 | Alterar a quantidade no carrinho mostra "Product quantity updated." Se aparece também quando volta para 1: a confirmar.                                                                                                     | CT-25                                                                 |
+
+Continuam abertos: RE-05, RE-06, RE-07, RE-08, RE-09, RE-17 e RE-25.
+
+#### Divergências entre a spec e o site (SC)
+
+| ID    | Ponto                           | Spec v5                                               | Site                                                                                                             | Verificado em | Caso segue                    |
+| ----- | ------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------- | ----------------------------- |
+| SC-01 | Senha no registro               | 8+ caracteres, maiúscula, minúscula, número e símbolo | A tela lista os mesmos 4 requisitos, mas a E0 viu o erro "Password must be minimal 6 characters long." ao enviar | 28/11 e 22/11 | A confirmar no passo 14       |
+| SC-02 | Quantidade na página do produto | Limitada entre 1 e 999.999.999                        | `min=1 max=99`; 1000 vira 99, com "You can order at most 99 of this product."                                    | 28/11         | Site (RN09)                   |
+| SC-03 | Validade do cartão              | "Must be a future date"                               | O mês atual é aceito                                                                                             | 24/11         | Site (RN21, RE-04)            |
+| SC-04 | Vale-presente                   | Número e código só "alfanuméricos", sem tamanho       | Número com exatamente 16 e código com exatamente 4                                                               | 22/11         | Site (RN24)                   |
+| SC-05 | Ordenação                       | 4 opções (nome e preço)                               | 6 opções: também CO₂ Rating (A - E) e (E - A)                                                                    | 28/11         | Site                          |
+| SC-06 | Idiomas                         | 6 (DE, EN, ES, FR, NL, TR)                            | 7: também EL                                                                                                     | 28/11         | Site; testes fixam EN (RE-25) |
+| SC-07 | Endereço de cobrança            | 5 campos, sem número da casa; todos pré-preenchidos   | 6 campos (com número); a E0 viu preenchimento parcial                                                            | 22/11         | Site (RN16)                   |
+| SC-08 | Trocar a forma de pagamento     | O formulário é reiniciado (AC8)                       | Gift Card → Credit Card deixa o `finish` habilitado com os campos vazios                                         | 24/11         | Spec: é o bug do RE-10        |
+
+**Riscos para os dados de teste** (do código e da spec):
+
+- O "Forgot password" troca a senha da conta para um valor fixo e a envia por e-mail. **Nunca** usar com a conta do `.env` nem a dos secrets: o login do CI quebra.
+- A troca de senha desloga a conta depois de 5 segundos. Também só com conta descartável.
 
 ## 2. Técnicas e itens de cobertura
 

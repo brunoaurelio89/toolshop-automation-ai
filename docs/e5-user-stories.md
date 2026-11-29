@@ -2,7 +2,9 @@
 
 User stories do Toolshop escritas no formato do CTFL 4.0 (seção 4.5.1), a partir das regras RN01–RN29 de [`e0-exploracao.md`](e0-exploracao.md) e da revisão estática em [`e5-casos-de-teste.md`](e5-casos-de-teste.md) (achados RE-xx).
 
-O Toolshop não tem user stories oficiais: estas foram escritas a partir do comportamento observado. Elas não acrescentam regras: o que não foi observado aparece como **"a observar"** e só vira regra depois da exploração (passo 14 da E5).
+Estas histórias foram escritas nos passos 3 e 4 a partir do comportamento observado. No passo 6, foram encontradas as [user stories oficiais da v5](https://github.com/testsmith-io/practice-software-testing/blob/3cb414a/docs/user-stories/v5.md) (commit `3cb414a`). A seção [Base oficial (spec v5)](#base-oficial-spec-v5) mostra como cada história se relaciona com elas, o que a spec acrescentou e onde a spec e o site divergem (achados SC-xx em [`e5-casos-de-teste.md`](e5-casos-de-teste.md)).
+
+Regra mantida: o que não foi observado nem está na spec aparece como **"a observar"** e só vira regra depois da exploração (passo 14 da E5).
 
 ## Como ler
 
@@ -25,7 +27,8 @@ Regras do ATDD (4.5.3) aplicadas: **positivos primeiro, depois negativos**, e na
 
 Tags usadas nos cenários:
 
-- `@a-observar`: comportamento ainda não observado. É hipótese, não regra, e só vira critério depois da exploração (passo 14).
+- `@a-observar`: comportamento ainda não observado no site. É hipótese, não regra, e só vira critério depois da exploração (passo 14).
+- `@spec-v5`: critério tirado da spec oficial e ainda não observado no site.
 - `@conta-descartavel`: só pode rodar com uma conta criada para o teste, nunca a do `.env` nem a dos secrets (RN27).
 - `@bug-conhecido`: o critério segue a regra, mas o site hoje se comporta diferente.
 
@@ -184,53 +187,66 @@ Funcionalidade: Criar uma conta
 
 **Conversação:**
 
-- Não há RN observada: as regras saem da exploração (RE-24).
-- A tela de perfil tem senha atual, nova senha e confirmação. A recuperação fica em `/auth/forgot-password`.
+- Não há RN observada; os critérios vêm da spec v5 ("Change Password" e "Forgot Password"), ainda não observados no site.
+- A tela de perfil tem senha atual, nova senha e confirmação, com o mesmo indicador de força do registro. A recuperação fica em `/auth/forgot-password`.
+- A recuperação **gera uma senha nova** e a envia por e-mail; o e-mail não cadastrado recebe erro. Isso revela se a conta existe, como no RE-01.
 - A autenticação em dois fatores (2FA/TOTP) também fica no perfil, mas está **fora** desta história.
 
-**Confirmação (a observar):**
+**Confirmação:**
 
-- A troca exige a senha atual correta.
-- A nova senha segue as regras do registro (RN06) e precisa ser igual à confirmação.
-- Depois da troca, o login funciona com a nova senha.
-- A recuperação mostra uma mensagem sem revelar se o e-mail existe.
+- A troca exige a senha atual correta, uma nova senha diferente da atual e a mesma confirmação.
+- Depois da troca, a conta é deslogada.
+- A recuperação gera uma senha nova para e-mail cadastrado e dá erro para e-mail não cadastrado.
 
-**Critérios de aceite** (todos `@a-observar`: não há RN; as mensagens saem da exploração):
+**Critérios de aceite** (todos `@spec-v5` e `@conta-descartavel`):
 
-| Condição                                             | Resultado esperado (hipótese)                             | RN          | CT   |
-| ---------------------------------------------------- | --------------------------------------------------------- | ----------- | ---- |
-| Senha atual correta + nova senha válida e confirmada | Senha trocada; o login passa a funcionar com a nova senha | —           | novo |
-| Senha atual errada                                   | Troca rejeitada                                           | —           | novo |
-| Nova senha diferente da confirmação                  | Troca rejeitada                                           | —           | novo |
-| Nova senha com menos de 6 caracteres                 | Rejeitada como no registro                                | RN06 (hip.) | novo |
-| Recuperação com e-mail cadastrado ou não             | A mesma resposta, sem revelar se o e-mail existe          | —           | novo |
+| Condição                                             | Resultado esperado                                                 | Spec v5             | CT   |
+| ---------------------------------------------------- | ------------------------------------------------------------------ | ------------------- | ---- |
+| Senha atual correta + nova senha válida e confirmada | Mensagem de sucesso; a conta é deslogada depois de 5 segundos      | Change Password AC6 | novo |
+| Nova senha diferente da confirmação                  | "Passwords do not match."                                          | Change Password AC3 | novo |
+| Senha atual errada                                   | "Your current password does not matches with the password."        | Change Password AC4 | novo |
+| Nova senha igual à atual                             | "New Password cannot be same as your current password."            | Change Password AC5 | novo |
+| Recuperação com e-mail cadastrado                    | Senha nova enviada por e-mail; mensagem de confirmação some em 3 s | Forgot Password AC3 | novo |
+| Recuperação com e-mail não cadastrado                | Mensagem de erro (texto a observar)                                | Forgot Password AC4 | novo |
 
 ```gherkin
 # language: pt
-@a-observar
+@spec-v5 @conta-descartavel
 Funcionalidade: Trocar e recuperar a senha
 
-  @conta-descartavel
-  Cenário: troca de senha com a senha atual correta
+  Cenário: troca de senha com dados válidos
     Dado que estou logado com uma conta descartável, na página de perfil
     Quando informo a senha atual, uma nova senha válida e a mesma confirmação
     E confirmo a troca
-    Então a senha é trocada
-    E consigo entrar na conta com a nova senha
+    Então vejo a mensagem de sucesso
+    E sou deslogado depois de 5 segundos
 
-  Cenário: troca rejeitada com a senha atual errada
-    Dado que estou logado, na página de perfil
+  Cenário: confirmação diferente da nova senha
+    Dado que estou logado com uma conta descartável, na página de perfil
+    Quando informo uma nova senha e uma confirmação diferente
+    Então vejo "Passwords do not match."
+
+  Cenário: senha atual errada
+    Dado que estou logado com uma conta descartável, na página de perfil
     Quando informo uma senha atual errada e uma nova senha válida
     E confirmo a troca
-    Então a troca é rejeitada
+    Então vejo "Your current password does not matches with the password."
 
-  Cenário: recuperação não revela se o e-mail existe
+  Cenário: nova senha igual à atual
+    Dado que estou logado com uma conta descartável, na página de perfil
+    Quando informo a nova senha igual à atual
+    E confirmo a troca
+    Então vejo "New Password cannot be same as your current password."
+
+  Cenário: recuperação com e-mail não cadastrado
     Dado que estou na página "Forgot password"
-    Quando peço a recuperação para um e-mail cadastrado e depois para um não cadastrado
-    Então a resposta é a mesma nos dois casos
+    Quando peço a recuperação para um e-mail que não está cadastrado
+    Então vejo uma mensagem de erro
 ```
 
-> Atenção: a troca de senha altera a conta. Rodar só com conta descartável, para não quebrar o login do CI.
+> ⚠️ A recuperação troca a senha da conta por uma senha fixa. Rodar **só** com conta descartável: com a conta do `.env` ou dos secrets, o login do CI quebra.
+>
+> **Hipótese corrigida:** no passo 4, esta história supunha que a recuperação daria "a mesma resposta" para e-mail cadastrado ou não. A spec (AC4) diz o contrário. A hipótese foi trocada pelo critério da spec.
 
 ### US-04 – Falar com a loja
 
@@ -693,40 +709,45 @@ Funcionalidade: Pagar com cartão de crédito
 
 **Conversação:**
 
-- Não há RN observada (RE-24). Na E0 foram mapeados: a lista paginada em My invoices e, na API, número da fatura, subtotal, total, status e linhas (preço unitário, quantidade, preço com desconto, percentual de desconto).
-- Quando a fatura é criada (RE-19)? Quando há desconto (RE-18)?
+- Não há RN observada; os critérios vêm da spec v5 ("Invoices"). Na E0 foram mapeados a lista paginada em My invoices e, na API, os campos da fatura (número, subtotal, total, status, linhas com preço com desconto e percentual).
+- O pedido concluído mostra o número da fatura (RE-19). Os descontos são o de 15% por combinar aluguel e produto comum e o de localização (RE-18).
 - **Dependência:** precisa de um pedido concluído (US-08 + US-09 ou US-10).
 
-**Confirmação (a observar):**
+**Confirmação:**
 
-- Um pedido concluído aparece na lista de faturas.
-- A fatura mostra os mesmos itens, quantidades e total do carrinho pago.
-- Total da fatura = soma das linhas, considerando o desconto quando houver.
+- Um pedido concluído aparece na lista de faturas, com o mesmo número mostrado na confirmação.
+- O detalhe da fatura mostra os mesmos itens, quantidades e total do carrinho pago, com o desconto quando houver.
 
-**Critérios de aceite** (todos `@a-observar`: não há RN):
+**Critérios de aceite** (todos `@spec-v5`):
 
-| Condição                              | Resultado esperado (hipótese)                             | RN          | CT   |
-| ------------------------------------- | --------------------------------------------------------- | ----------- | ---- |
-| Pedido concluído                      | Uma nova fatura aparece em My invoices                    | RN25 (hip.) | novo |
-| Abrir a fatura do pedido              | Mesmos itens, quantidades e preços do carrinho pago       | RN13 (hip.) | novo |
-| Fatura sem desconto                   | Total = soma das linhas                                   | RN13 (hip.) | novo |
-| Fatura com desconto (condição: RE-18) | Linha com preço com desconto e percentual; total coerente | —           | novo |
+| Condição                               | Resultado esperado                                                                          | Spec v5          | CT   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------- | ---- |
+| Abrir My invoices                      | Tabela paginada: número, rua de cobrança, data, total e link de detalhes                    | Invoices AC1     | novo |
+| Abrir a fatura de um pedido            | Número, data, total, endereço, forma de pagamento e linhas (quantidade, nome, preço, total) | Invoices AC2     | novo |
+| Fatura de outro cliente ou inexistente | Mensagem "not found"                                                                        | Invoices AC3     | novo |
+| Fatura com desconto                    | Subtotal, percentual e valor do desconto e total final                                      | Invoices AC4     | novo |
+| Fatura aberta                          | Botão "Download PDF" (desabilitado enquanto o PDF é gerado)                                 | Invoices AC6–AC7 | novo |
 
 ```gherkin
 # language: pt
-@a-observar
+@spec-v5
 Funcionalidade: Consultar as faturas
 
-  Cenário: pedido concluído gera fatura
-    Dado que conclui um pedido com "Cash on Delivery"
+  Cenário: pedido concluído aparece nas faturas
+    Dado que conclui um pedido com "Cash on Delivery" e anotei o número da fatura
     Quando abro "My invoices"
-    Então vejo uma nova fatura para o pedido
+    Então vejo uma fatura com esse número
 
   Cenário: fatura confere com o carrinho pago
     Dado que conclui um pedido com 2 unidades de um produto
     Quando abro a fatura desse pedido
-    Então a linha mostra quantidade 2 e o mesmo preço unitário do carrinho
-    E o total é igual à soma das linhas
+    Então a linha mostra quantidade 2, o mesmo preço unitário e o total da linha
+    E o total da fatura é igual ao total pago
+
+  Cenário: fatura de outro cliente
+    Dado que estou logado
+    Quando abro o endereço de uma fatura que não é minha
+    Então vejo a mensagem de "not found"
 ```
 
 ### US-12 – Alugar um equipamento
@@ -735,43 +756,108 @@ Funcionalidade: Consultar as faturas
 
 **Conversação:**
 
-- Não há RN e a área não foi verificada na E0 (RE-24). Foram mapeados só três equipamentos (Excavator, Bulldozer, Crane), aluguel por hora e a ausência de seletor de quantidade.
-- Como se informa a duração? O aluguel passa pelo mesmo carrinho e checkout?
+- Não há RN e a área não foi verificada na E0; os critérios vêm da spec v5 ("Rental Products"). Foram mapeados três equipamentos (Excavator, Bulldozer, Crane) e a ausência de seletor de quantidade.
+- A duração é escolhida num slider de **1 a 10 horas**. O aluguel passa pelo mesmo carrinho e checkout.
+- Carrinho com aluguel e produto comum ganha **15%** de desconto no subtotal (RE-18): o critério fica na US-07.
 
-**Confirmação (a observar):**
+**Confirmação:**
 
-- Cada equipamento mostra o preço por hora.
-- O aluguel vai para o carrinho com a duração escolhida, e o total = horas × preço por hora.
+- O equipamento mostra o slider de duração no lugar dos botões de quantidade.
+- Total = horas × preço por hora.
+- No carrinho, o item aparece marcado como aluguel.
 
-**Critérios de aceite** (todos `@a-observar`: área não verificada na E0):
+**Critérios de aceite** (todos `@spec-v5`):
 
-| Condição                                   | Resultado esperado (hipótese)                       | RN  | CT   |
-| ------------------------------------------ | --------------------------------------------------- | --- | ---- |
-| Abrir um equipamento em Rentals            | Preço por hora visível                              | —   | novo |
-| Escolher a duração e adicionar ao carrinho | Linha com a duração; total = horas × preço por hora | —   | novo |
+| Condição                | Resultado esperado                                  | Spec v5       | CT   |
+| ----------------------- | --------------------------------------------------- | ------------- | ---- |
+| Abrir Rentals           | Lista de equipamentos com imagem, nome e descrição  | Rentals AC1–2 | novo |
+| Abrir um equipamento    | Slider de duração de 1 a 10 horas, sem botões + e − | Rentals AC3   | novo |
+| Escolher a duração      | Total = horas × preço por hora                      | Rentals AC3   | novo |
+| Equipamento no carrinho | Marcado com "This is a rental item"                 | Rentals AC4   | novo |
 
 ```gherkin
 # language: pt
-@a-observar
+@spec-v5
 Funcionalidade: Alugar um equipamento
 
-  Cenário: aluguel calculado por hora
+  Esquema do Cenário: aluguel calculado por hora
     Dado que estou na página de um equipamento em "Rentals"
-    Quando escolho uma duração em horas e adiciono ao carrinho
-    Então o total da linha é a duração multiplicada pelo preço por hora
+    Quando escolho <horas> horas no slider de duração
+    Então o total é <horas> vezes o preço por hora
+
+    Exemplos:
+      | horas |
+      | 1     |
+      | 10    |
+
+  Cenário: aluguel identificado no carrinho
+    Dado que adicionei um equipamento de aluguel ao carrinho
+    Quando abro o carrinho
+    Então o item aparece com "This is a rental item"
 ```
+
+## Base oficial (spec v5)
+
+As [user stories oficiais da v5](https://github.com/testsmith-io/practice-software-testing/blob/3cb414a/docs/user-stories/v5.md) foram encontradas no passo 6. Esta seção liga as nossas histórias às oficiais e lista o que a spec acrescenta. As divergências entre a spec e o site estão em [`e5-casos-de-teste.md`](e5-casos-de-teste.md) (SC-01 a SC-08); nelas, o critério segue o site.
+
+### Correspondência
+
+| Nossa história | Histórias oficiais da v5                       | Situação                                                                        |
+| -------------- | ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| US-01          | User Login                                     | Alinhada; a spec responde RE-02 e RE-03                                         |
+| US-02          | User Registration                              | Diverge na senha (SC-01)                                                        |
+| US-03          | Change Password, Forgot Password               | Critérios reescritos com a spec (passo 6)                                       |
+| US-04          | Contact Form (Advanced)                        | A spec acrescenta assunto em lista, anexo e preenchimento para cliente logado   |
+| US-05          | Product Overview, Browse Products by Category  | A spec define busca de 3 a 40 caracteres, filtros e slider de preço             |
+| US-06          | Product Detail                                 | Diverge na quantidade máxima (SC-02); a spec acrescenta mensagens de favorito   |
+| US-07          | Checkout – Cart Review, Combination Discount   | A spec acrescenta mensagens, exclusão de item, carrinho vazio e desconto de 15% |
+| US-08          | Checkout – Sign In, Checkout – Billing Address | Diverge nos campos do endereço (SC-07)                                          |
+| US-09          | Checkout – Payment (Advanced)                  | Diverge no vale-presente (SC-04) e na troca de forma de pagamento (SC-08)       |
+| US-10          | Checkout – Payment (Advanced)                  | Diverge na validade (SC-03)                                                     |
+| US-11          | Invoices                                       | Critérios reescritos com a spec (passo 6)                                       |
+| US-12          | Rental Products                                | Critérios reescritos com a spec (passo 6)                                       |
+
+### Critérios da spec que entram nos passos 6 a 9
+
+Todos `@spec-v5` até serem observados no site:
+
+| História | Critério                                                                                                       | Spec v5                      |
+| -------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| US-01    | A 3ª senha errada ainda mostra "Invalid email or password"; a tentativa seguinte mostra "Account locked…"      | User Login AC4               |
+| US-01    | Login correto zera o contador de falhas (pelo código)                                                          | `UserService.php`            |
+| US-02    | E-mail já cadastrado: "Email is already in use."                                                               | User Registration AC5        |
+| US-02    | Cadastro concluído leva à página de login                                                                      | User Registration AC6        |
+| US-02    | Telefone só com dígitos; e-mail com até 256 caracteres                                                         | User Registration AC1        |
+| US-04    | Anexo que não é `.txt`: "File should have a txt extension."; anexo com conteúdo: "File should be empty."       | Contact Form AC5–AC6         |
+| US-04    | Cliente logado: nome e e-mail preenchidos e ocultos, com "Known user, [nome]"                                  | Contact Form AC1             |
+| US-05    | Busca com 3 a 40 caracteres; a busca limpa os filtros                                                          | Product Overview AC4         |
+| US-05    | Marcar a categoria pai marca as filhas                                                                         | Product Overview AC6         |
+| US-05    | Slider de preço com faixa padrão de $1 a $100 e máximo de $200                                                 | Product Overview AC10        |
+| US-06    | Favoritar logado: "Product added to your favorites list."; repetido: "Product already in your favorites list." | Product Detail AC11–AC12     |
+| US-07    | Alterar a quantidade: "Product quantity updated."                                                              | Cart Review AC2              |
+| US-07    | Excluir item recalcula o total; carrinho vazio: "Your shopping cart is empty"                                  | Cart Review AC3–AC4          |
+| US-07    | Aluguel + produto comum: 15% no subtotal; tirar um dos tipos remove o desconto                                 | Combination Discount AC1–AC3 |
+| US-08    | Cliente já logado: "You are already signed in as [nome]"                                                       | Checkout – Sign In AC5       |
+| US-08    | Limites do endereço: rua 70, cidade 40, estado 40, país 40, CEP 10 caracteres                                  | Billing Address AC1          |
+| US-09    | Nome da conta: letras, dígitos, espaço, ponto, apóstrofo e hífen; número da conta: só dígitos                  | Payment AC2                  |
+| US-09    | Pedido concluído: número da fatura, carrinho esvaziado                                                         | Payment AC9                  |
+
+### Fora do escopo da E5
+
+A spec também descreve funções que não estão nas nossas histórias e ficam **fora do escopo** por decisão de 28/11 (o RE-24 só incluiu senha, catálogo, faturas e Rentals): autenticação em dois fatores, perfil, página de favoritos, mensagens, painel de administração, widget de chat, desconto por localização, troca de idioma e política de privacidade. Elas podem entrar nas fases extras.
 
 ## Resumo dos critérios de aceite
 
-| Item                                       | Quantidade              |
-| ------------------------------------------ | ----------------------- |
-| Linhas de regra (tabelas)                  | 75                      |
-| Linhas ligadas a casos que já existem (CT) | 56                      |
-| Linhas sem caso ("novo")                   | 19                      |
-| Cenários Gherkin (12 funcionalidades)      | 43                      |
-| Histórias só com hipóteses (`@a-observar`) | 3 (US-03, US-11, US-12) |
+| Item                                            | Quantidade              |
+| ----------------------------------------------- | ----------------------- |
+| Linhas de regra (tabelas)                       | 79                      |
+| Linhas ligadas a casos que já existem (CT)      | 56                      |
+| Linhas sem caso ("novo")                        | 23                      |
+| Cenários Gherkin (12 funcionalidades)           | 47                      |
+| Histórias com critérios só da spec (`@spec-v5`) | 3 (US-03, US-11, US-12) |
+| Critérios da spec a acrescentar (passos 6 a 9)  | 18                      |
 
-As linhas "novo" viram casos de teste nos passos 6 a 9. As hipóteses `@a-observar` só viram casos depois da exploração (passo 14).
+As linhas "novo" e os critérios da spec viram casos de teste nos passos 6 a 9. Os critérios `@spec-v5` e `@a-observar` precisam ser confirmados no site (passo 14) antes de virarem oráculo da automação.
 
 ## Comparação com a IA (passo 5)
 
@@ -781,7 +867,7 @@ As linhas "novo" viram casos de teste nos passos 6 a 9. As hipóteses `@a-observ
 | --------------------------- | ------------------------- | --------------------------------- |
 | Histórias                   | 12                        | 10                                |
 | RN cobertas                 | 29 de 29                  | 29 de 29                          |
-| Cenários Gherkin            | 43                        | 49                                |
+| Cenários Gherkin            | 43 (no passo 5)           | 49                                |
 | Funções sem RN (RE-24)      | 4 histórias com hipóteses | Nenhuma (o prompt só tinha as RN) |
 | Regras inventadas (REG)     | —                         | **0**                             |
 | Achados da revisão estática | 25 (RE-01 a RE-25)        | 6 dos 25 + 1 novo (RE-26)         |
@@ -813,19 +899,19 @@ Não foi erro da IA: as mensagens da RN24 saíram cortadas ("...exactly 16 lette
 
 Legenda: ✓ atende · ⚠ atende com ressalva (explicada na coluna Observação).
 
-| ID    | I   | N   | V   | E   | S   | T   | Observação                                                                                    |
-| ----- | --- | --- | --- | --- | --- | --- | --------------------------------------------------------------------------------------------- |
-| US-01 | ✓   | ✓   | ✓   | ✓   | ✓   | ✓   | O bloqueio (RN27) só pode ser testado com conta descartável                                   |
-| US-02 | ✓   | ✓   | ✓   | ✓   | ✓   | ⚠   | T: senha sem conjunto de caracteres inválidos definido (RE-11)                                |
-| US-03 | ✓   | ✓   | ✓   | ⚠   | ✓   | ⚠   | E e T: sem regras observadas; dependem da exploração                                          |
-| US-04 | ✓   | ✓   | ✓   | ✓   | ✓   | ✓   | —                                                                                             |
-| US-05 | ✓   | ✓   | ✓   | ⚠   | ⚠   | ⚠   | S: busca, ordenação, filtros e paginação juntos; dividir se crescer. E e T: regras a observar |
-| US-06 | ✓   | ✓   | ✓   | ✓   | ✓   | ✓   | —                                                                                             |
-| US-07 | ✓   | ✓   | ✓   | ✓   | ✓   | ⚠   | T: badge e desconto ambíguos (RE-17, RE-18)                                                   |
-| US-08 | ⚠   | ✓   | ✓   | ✓   | ✓   | ✓   | I: depende de um carrinho com itens (US-07); resolvido preparando o carrinho nos testes       |
-| US-09 | ⚠   | ✓   | ✓   | ✓   | ✓   | ✓   | I: depende do checkout (US-08). S: já é o resultado da divisão do pagamento em duas histórias |
-| US-10 | ⚠   | ✓   | ✓   | ✓   | ✓   | ✓   | I: depende do checkout (US-08)                                                                |
-| US-11 | ⚠   | ✓   | ✓   | ⚠   | ✓   | ⚠   | I: depende de um pedido concluído. E e T: regras a observar                                   |
-| US-12 | ✓   | ✓   | ⚠   | ⚠   | ✓   | ⚠   | V: fora do foco de pagamento do projeto. E e T: área não verificada; regras a observar        |
+| ID    | I   | N   | V   | E   | S   | T   | Observação                                                                                      |
+| ----- | --- | --- | --- | --- | --- | --- | ----------------------------------------------------------------------------------------------- |
+| US-01 | ✓   | ✓   | ✓   | ✓   | ✓   | ✓   | O bloqueio (RN27) só pode ser testado com conta descartável                                     |
+| US-02 | ✓   | ✓   | ✓   | ✓   | ✓   | ⚠   | T: a regra da senha diverge entre a spec e o site (SC-01)                                       |
+| US-03 | ✓   | ✓   | ✓   | ✓   | ✓   | ✓   | Critérios da spec v5 (passo 6); só com conta descartável                                        |
+| US-04 | ✓   | ✓   | ✓   | ✓   | ✓   | ✓   | —                                                                                               |
+| US-05 | ✓   | ✓   | ✓   | ✓   | ⚠   | ✓   | S: busca, ordenação, filtros e paginação juntos; dividir se crescer. E e T resolvidos pela spec |
+| US-06 | ✓   | ✓   | ✓   | ✓   | ✓   | ✓   | —                                                                                               |
+| US-07 | ✓   | ✓   | ✓   | ✓   | ✓   | ⚠   | T: badge ambíguo (RE-17); o desconto foi definido pela spec (RE-18)                             |
+| US-08 | ⚠   | ✓   | ✓   | ✓   | ✓   | ✓   | I: depende de um carrinho com itens (US-07); resolvido preparando o carrinho nos testes         |
+| US-09 | ⚠   | ✓   | ✓   | ✓   | ✓   | ✓   | I: depende do checkout (US-08). S: já é o resultado da divisão do pagamento em duas histórias   |
+| US-10 | ⚠   | ✓   | ✓   | ✓   | ✓   | ✓   | I: depende do checkout (US-08)                                                                  |
+| US-11 | ⚠   | ✓   | ✓   | ✓   | ✓   | ✓   | I: depende de um pedido concluído. E e T resolvidos pela spec                                   |
+| US-12 | ✓   | ✓   | ⚠   | ✓   | ✓   | ✓   | V: fora do foco de pagamento do projeto. E e T resolvidos pela spec                             |
 
-**Resultado:** 3 histórias atendem a todos os critérios (US-01, US-04 e US-06). As ressalvas mais comuns são **T (testável)**, em 6 histórias (US-02, US-03, US-05, US-07, US-11 e US-12), e **I (independente)**, em 4, por dependência do fluxo de compra. As ressalvas de T apontam exatamente o que a exploração precisa responder: elas apontam exatamente o que a exploração precisa responder. Como diz o CTFL, se não se sabe como testar uma história, ela ainda não está clara.
+**Resultado (atualizado no passo 6):** 4 histórias atendem a todos os critérios (US-01, US-03, US-04 e US-06). A ressalva mais comum agora é **I (independente)**, em 4 histórias, por dependência do fluxo de compra. Só 2 histórias têm ressalva em **T (testável)** (US-02 e US-07), contra 6 no passo 3: a spec v5 respondeu o que faltava para testar US-03, US-05, US-11 e US-12. Como diz o CTFL, se não se sabe como testar uma história, ela ainda não está clara.
