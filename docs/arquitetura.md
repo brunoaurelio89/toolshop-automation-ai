@@ -22,7 +22,7 @@ flowchart TB
   end
   CFG["4. Configuração<br/>playwright.config.ts + src/config/env.ts + .env<br/>TEST_ENV = normal | with-bugs"]
   APP[("Toolshop<br/>UI + API REST")]
-  REP["Relatórios<br/>HTML · Allure (E4) · trace · screenshot · vídeo"]
+  REP["Relatórios<br/>HTML · Allure (extra, após a E5) · trace · screenshot · vídeo"]
   CI --> T
   SETUP -. storageState .-> E2E
   T --> FX
