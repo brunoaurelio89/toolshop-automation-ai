@@ -78,6 +78,14 @@ gh secret list -R seu-usuario/seu-repositorio
 - Não permitir bypass, nem para administradores (novo: sem isso, o dono do repositório faz merge com o check vermelho)
 - Bloquear force push e exigir histórico linear (E1)
 
+## Limitação: Cloudflare no CI
+
+Na primeira execução do PR, o teste de login válido falhou nas 3 tentativas: o login funcionou (a URL foi para `/account`), mas o Cloudflare do Toolshop mostrou a tela **"Performing security verification"** no lugar da área da conta. O site trata o IP de datacenter do GitHub Actions como possível bot. Localmente, com IP residencial, os dois testes passam.
+
+Decisão provisória: no CI (`process.env.CI`), o teste `entra com credenciais válidas` é **pulado** com o motivo no relatório. O smoke do PR continua validando o lint e o login inválido. O login válido segue coberto pela execução local.
+
+O teste não tenta burlar a verificação do Cloudflare: ela é a proteção de um site de terceiros. A solução definitiva é rodar o Toolshop em Docker dentro do próprio CI, com o `docker-compose` oficial da Testsmith e um novo `TEST_ENV=local`. Isso elimina o Cloudflare e também a carga no site público.
+
 ## Pontos de atenção
 
 - O repositório é público: qualquer usuário logado no GitHub pode baixar os artefatos. O trace e o vídeo podem mostrar o e-mail e a senha digitados, por isso o CI usa só a conta de teste própria, nunca uma conta pessoal.
