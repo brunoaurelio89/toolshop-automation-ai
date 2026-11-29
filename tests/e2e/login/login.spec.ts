@@ -1,5 +1,5 @@
 import { test, expect } from '../../../src/fixtures';
-import { credentials, hasCredentials } from '../../../src/config/env';
+import { credentials, hasCredentials, isCI } from '../../../src/config/env';
 
 test.describe('Login', { tag: '@smoke' }, () => {
   test(
@@ -7,6 +7,9 @@ test.describe('Login', { tag: '@smoke' }, () => {
     { tag: ['@RN01', '@CT-01'] },
     async ({ loginPage, accountPage, page }) => {
       test.skip(!hasCredentials, 'Defina USER_EMAIL e USER_PASSWORD no .env');
+      // Provisório: no CI, o Cloudflare do site mostra a verificação anti-bot
+      // depois do login (IP do GitHub Actions). Ver docs/e4-ci-cd.md.
+      test.skip(isCI, 'Cloudflare bloqueia a área da conta no CI (ver docs/e4-ci-cd.md)');
 
       await loginPage.acessar();
       await loginPage.logar(credentials.email, credentials.password);
