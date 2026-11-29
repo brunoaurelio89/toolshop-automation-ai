@@ -135,10 +135,23 @@ O teste não tenta burlar a verificação do Cloudflare: ela é a proteção de 
 
 ## Resultado
 
-| Item                         | Resultado                                                                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Check `smoke` no PR          | ✅ Verde em 55 s (lint + login inválido; login válido pulado no CI por causa do Cloudflare)                                          |
-| PR com teste quebrado        | ✅ [#17](https://github.com/brunoaurelio89/toolshop-automation-ai/pull/17): check `smoke` falhou, merge `BLOCKED`, fechado sem merge |
-| Regressão manual `normal`    | ⏳                                                                                                                                   |
-| Regressão manual `with-bugs` | ⏳                                                                                                                                   |
-| Pull Request                 | [#16](https://github.com/brunoaurelio89/toolshop-automation-ai/pull/16)                                                              |
+| Item                         | Resultado                                                                                                                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check `smoke` no PR          | ✅ Verde em 55 s (lint + login inválido; login válido pulado no CI por causa do Cloudflare)                                                        |
+| PR com teste quebrado        | ✅ [#17](https://github.com/brunoaurelio89/toolshop-automation-ai/pull/17): check `smoke` falhou, merge `BLOCKED`, fechado sem merge               |
+| Regressão manual `normal`    | ✅ [Execução](https://github.com/brunoaurelio89/toolshop-automation-ai/actions/runs/46205528321): 1 passou, 1 pulado (login válido, Cloudflare)    |
+| Regressão manual `with-bugs` | ❌ esperado: [execução](https://github.com/brunoaurelio89/toolshop-automation-ai/actions/runs/46205531290) com 1 falha e 1 pulado. Detalhes abaixo |
+| Pull Request                 | [#16](https://github.com/brunoaurelio89/toolshop-automation-ai/pull/16)                                                                            |
+
+### Primeira falha na `with-bugs`
+
+O teste de login inválido falhou nas 3 tentativas com `locator.fill: Test timeout of 30000ms exceeded`. O formulário nunca apareceu: na versão com bugs, o endereço `/auth/login` aberto direto devolve **404 do Apache** ("The requested URL was not found on this server"). Só a página inicial (`/`) abre; na versão normal, `/auth/login` devolve 200.
+
+| Verificação                                                | Resultado                 |
+| ---------------------------------------------------------- | ------------------------- |
+| `with-bugs.practicesoftwaretesting.com/`                   | 200                       |
+| `with-bugs.practicesoftwaretesting.com/auth/login`         | 404                       |
+| `practicesoftwaretesting.com/auth/login`                   | 200                       |
+| `npm run test:bugs` local (IP residencial, sem Cloudflare) | 2 de 2 falham, mesmo erro |
+
+A falha se repete fora do CI, então não é o Cloudflare nem instabilidade do teste: é uma diferença real da versão com bugs (o servidor não devolve a aplicação para links diretos). O teste não foi alterado. A análise e o registro como issue ficam para a **E8**, que compara as duas versões.
