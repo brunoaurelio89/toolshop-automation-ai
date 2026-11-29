@@ -24,12 +24,12 @@ npm init playwright@latest
 
 Durante a instalação, escolha ou confirme:
 
-| Pergunta | Padrão | Neste projeto |
-|---|---|---|
-| TypeScript ou JavaScript | TypeScript | **TypeScript** |
-| Nome da pasta de testes | `tests` (ou `e2e` se `tests` já existir) | **tests** |
-| Adicionar workflow do GitHub Actions | Recomendado para CI | **Sim**: Adiantando a etapa E4 |
-| Instalar os navegadores do Playwright | Sim | **Sim** |
+| Pergunta                              | Padrão                                   | Neste projeto                  |
+| ------------------------------------- | ---------------------------------------- | ------------------------------ |
+| TypeScript ou JavaScript              | TypeScript                               | **TypeScript**                 |
+| Nome da pasta de testes               | `tests` (ou `e2e` se `tests` já existir) | **tests**                      |
+| Adicionar workflow do GitHub Actions  | Recomendado para CI                      | **Sim**: Adiantando a etapa E4 |
+| Instalar os navegadores do Playwright | Sim                                      | **Sim**                        |
 
 O comando pode ser executado de novo depois, sem sobrescrever os testes existentes.
 
