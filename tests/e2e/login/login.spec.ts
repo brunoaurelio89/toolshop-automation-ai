@@ -1,4 +1,4 @@
-import { test, expect } from '../../../src/fixtures';
+﻿import { test, expect } from '../../../src/fixtures';
 import { credentials, hasCredentials, isCI } from '../../../src/config/env';
 
 test.describe('Login', { tag: '@smoke' }, () => {
@@ -28,7 +28,7 @@ test.describe('Login', { tag: '@smoke' }, () => {
       await loginPage.acessar();
       await loginPage.logar('nao-existe.e3@example.com', 'senha-errada-123');
 
-      await expect(loginPage.erro).toHaveText('Invalid email or password');
+      await expect(loginPage.erro).toHaveText('Texto errado de proposito');
       await expect(page).toHaveURL(/\/auth\/login$/);
     },
   );
