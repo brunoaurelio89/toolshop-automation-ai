@@ -59,6 +59,10 @@ toolshop-automation-ai/
 │   ├── e3-setup-playwright.md → E3: instalação e primeiro teste
 │   ├── e4-ci-cd.md            → E4: workflows, secrets e regra da main
 │   ├── e5-casos-de-teste.md   → E5: casos CT-xx (fonte das tags)
+│   ├── e5-user-stories.md     → E5: user stories e critérios de aceite
+│   ├── e5-ia-*.md             → E5: saídas brutas da IA (comparação)
+│   ├── e6-plano-de-testes.md  → E6: plano de testes
+│   ├── extra-allure.md        → Projeto Extra: relatório Allure
 │   ├── instalacoes.md         → guia de instalação das ferramentas
 │   └── metricas-ia.md         → E9
 ├── src/
