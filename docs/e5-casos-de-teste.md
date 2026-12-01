@@ -385,6 +385,30 @@ Elas não entram nesta suíte por três motivos:
 
 **Quando poderia entrar:** o repositório da Testsmith tem `coverage-report.sh` e `docker-compose.coverage.yml`. Com o Toolshop rodando em Docker (já previsto no Projeto Extra de Performance), dá para medir a cobertura de código que a suíte E2E alcança. Isso fica como ideia para as fases extras, não como parte da E5.
 
+### Suposição de erro: lista de ataques de falha (CTFL 4.4.1)
+
+Feita no passo 12. A suposição de erro parte de uma **lista de erros, defeitos e falhas prováveis**. Ela vem de três fontes: como o sistema já falhou antes (E0 e RE), que erros são comuns em lojas online e falhas vistas em outras aplicações. Cada linha da lista vira um ataque e um caso.
+
+Os 9 casos de risco do PR #6 foram revistos. Cinco ganharam técnica formal nas semanas 1 e 2: CT-13 e CT-42 (partição), CT-25 (valor-limite), CT-50 (partição, RN28) e CT-52 (transição, T-12). Os outros quatro continuam aqui, junto com os ataques novos.
+
+| ID   | Tipo de ataque        | Erro provável                                                                  | Fonte da suspeita                                | Casos  |
+| ---- | --------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------ | ------ |
+| A-01 | Entrada: espaços      | Espaços contam para o mínimo da mensagem                                       | RE-15                                            | CT-17  |
+| A-02 | Entrada: espaços      | E-mail com espaço no começo ou no fim recusado no login                        | Erro comum de `trim` em formulários              | CT-101 |
+| A-03 | Entrada: tipo         | Quantidade com decimal (`1.5`) aceita ou gerando total quebrado                | O campo é numérico, mas a regra fala em inteiros | CT-102 |
+| A-04 | Entrada: injeção      | Termo de busca com SQL ou `<script>` tratado como código                       | Ataque clássico de entrada                       | CT-67  |
+| A-05 | Entrada: injeção      | `<script>` na mensagem de contato executado depois, na área de mensagens       | A spec tem a página "Messages" (respostas)       | CT-103 |
+| A-06 | Estado: recarregar    | F5 no meio do checkout perde o carrinho ou deixa o wizard incoerente           | Wizard de vários passos                          | CT-38  |
+| A-07 | Estado: navegador     | Botão "voltar" depois do pagamento validado permite pagar de novo              | Wizard sem controle de histórico                 | CT-104 |
+| A-08 | Estado: sessão        | Sair da conta em outra aba no meio do checkout e continuar o pedido            | RE-20 (passos e endereço direto)                 | CT-105 |
+| A-09 | Repetição             | Clique duplo em Check payment e na confirmação gera dois pedidos               | Falha comum de pagamento                         | CT-64  |
+| A-10 | Repetição             | O mesmo produto adicionado duas vezes vira duas linhas em vez de somar         | RE-17 (badge) e RN13                             | CT-106 |
+| A-11 | Cálculo               | Total grande com erro de arredondamento ou de formatação (separador de milhar) | RN13 e risco R2 da E6                            | CT-107 |
+| A-12 | Segurança: enumeração | O bloqueio e o "Forgot password" revelam se o e-mail está cadastrado           | RE-01, confirmado no código                      | CT-108 |
+| A-13 | Segurança: acesso     | Abrir a fatura de outro cliente pelo endereço direto                           | Spec "Invoices" AC3                              | CT-109 |
+
+**Tipos cobertos:** entrada (5), estado (3), repetição (2), cálculo (1) e segurança (2). Pelo CTFL, a cobertura de técnicas baseadas na experiência **não é mensurável** como a das técnicas formais. A lista vale pela variedade de tipos de erro, e cresce com o que a exploração (passo 14) encontrar.
+
 ### Cobertura planejada
 
 | Técnica             | Itens                                                                        | Cobertura                           |
@@ -578,6 +602,22 @@ Casos dos valores-limite que não tinham cobertura. `@spec-v5` = resultado esper
 | ID     | Técnica (item)     | Tipo | P   | Pré-condição / Dados                                        | Ação                            | Resultado esperado                                                                                      |
 | ------ | ------------------ | ---- | --- | ----------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | CT-100 | EP (P-24 inválida) | Neg  | 2   | PC-3, Credit Card. **Variações a–b:** CVV `12a` e CVV `1#3` | 1. Preencher. 2. Sair do campo. | 2. "CVV must be 3 or 4 digits."; pagamento não concluído (mensagem a confirmar para letras e símbolos). |
+
+### Casos novos do passo 12 – suposição de erro
+
+`Risco` = o resultado esperado é o comportamento correto provável; qualquer desvio é registrado como achado.
+
+| ID     | Técnica (ataque)         | Tipo  | P   | Pré-condição / Dados                                                                 | Ação                                                                                           | Resultado esperado                                                                                                             |
+| ------ | ------------------------ | ----- | --- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| CT-101 | Suposição de erro (A-02) | Risco | 3   | PC-1 em `/auth/login`, e-mail da conta com um espaço no fim                          | 1. Preencher e-mail e senha corretos. 2. Clicar Login.                                         | 2. Login funciona (espaços aparados) ou mensagem clara; nunca erro técnico.                                                    |
+| CT-102 | Suposição de erro (A-03) | Risco | 2   | Carrinho com 1 Combination Pliers                                                    | 1. Em `/checkout`, digitar `1.5` na quantidade. 2. Sair do campo.                              | 2. Quantidade inteira (1 ou 2) e total coerente; nunca $21.23 nem `NaN`.                                                       |
+| CT-103 | Suposição de erro (A-05) | Risco | 3   | PC-1 em `/contact`, mensagem com 50+ caracteres contendo `<script>alert(1)</script>` | 1. Enviar.                                                                                     | 1. Mensagem enviada e exibida como texto, sem executar script.                                                                 |
+| CT-104 | Suposição de erro (A-07) | Risco | 1   | Estado depois de "Payment was successful" (antes de confirmar)                       | 1. Clicar em voltar no navegador. 2. Clicar em Check payment de novo. 3. Confirmar.            | 3. Um único pedido; o carrinho não é cobrado duas vezes.                                                                       |
+| CT-105 | Suposição de erro (A-08) | Risco | 2   | PC-2, checkout no passo de endereço; a mesma conta aberta em outra aba               | 1. Sair da conta na outra aba. 2. Voltar à primeira aba e avançar.                             | 2. O checkout pede nova identificação ou mostra erro claro; o pedido não sai sem sessão válida.                                |
+| CT-106 | Suposição de erro (A-10) | Risco | 2   | Carrinho vazio                                                                       | 1. Adicionar 1 Combination Pliers. 2. Adicionar de novo o mesmo produto. 3. Abrir `/checkout`. | 3. Uma linha com quantidade 2 e $28.30 (comportamento a confirmar: linha somada ou duplicada).                                 |
+| CT-107 | Suposição de erro (A-11) | Risco | 2   | Carrinho com 99 Combination Pliers                                                   | 1. Abrir `/checkout`.                                                                          | 1. Linha e total $1,400.85 (99 × $14.15), sem erro de arredondamento nem de formatação.                                        |
+| CT-108 | Suposição de erro (A-12) | Risco | 2   | E-mail **não cadastrado**                                                            | 1. Errar a senha 4 vezes seguidas com esse e-mail. 2. Pedir "Forgot password" com ele.         | 1. Só "Invalid email or password" (sem bloqueio). 2. Erro (spec AC4). Registrar a enumeração como achado de segurança (RE-01). |
+| CT-109 | Suposição de erro (A-13) | Risco | 1   | PC-2 e o número de uma fatura de outra conta                                         | 1. Abrir o endereço de detalhe dessa fatura.                                                   | 1. Mensagem de "not found"; nenhum dado da outra conta (spec "Invoices" AC3).                                                  |
 
 ## 4. Resumo de cobertura
 
