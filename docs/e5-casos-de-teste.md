@@ -271,36 +271,106 @@ C1 tem valores múltiplos (tabela de entrada estendida): a forma de pagamento es
 
 A condição C3 da DT-2 (desconto de 15%) e a DT-3 são novas: vieram da spec v5 (passo 6) e da RN28.
 
-### Transição de estado – checkout (RN14)
+### Transição de estado
 
-Estados: S0 Cart · S1 Sign in · S2 Billing · S3 Payment · S4 Pagamento validado · S5 Pedido confirmado.
+Revisada no passo 9 com o CTFL 4.2.4. Cada máquina tem uma **tabela estado × evento**: cada célula diz para qual estado o sistema vai, ou "fica" quando o evento é recusado. As células marcadas `n/a` são eventos que a tela não oferece naquele estado (não há botão para disparar), então não são testáveis.
 
-| ID   | De → Para | Evento                                 | Válida? |
-| ---- | --------- | -------------------------------------- | ------- |
-| T-01 | S0 → S1   | `proceed-1` com item no carrinho       | ✓       |
-| T-02 | S1 → S2   | `proceed-2` após login ou guest        | ✓       |
-| T-03 | S2 → S3   | `proceed-3` com endereço completo      | ✓       |
-| T-04 | S3 → S4   | `finish` com pagamento válido          | ✓       |
-| T-05 | S4 → S5   | confirmar pedido (oráculo a confirmar) | ✓       |
-| T-06 | S1 → S2   | sem login nem guest                    | ✗       |
-| T-07 | S2 → S3   | endereço incompleto                    | ✗       |
-| T-08 | S3 → S4   | pagamento inválido                     | ✗       |
+Critérios de cobertura declarados (os três do CTFL):
 
-### Transição de estado – favoritar (RN11)
+- **Todos os estados:** cada estado visitado por pelo menos um caso.
+- **Transições válidas (0-switch):** cada transição válida exercitada por pelo menos um caso.
+- **Todas as transições:** as válidas mais as inválidas **testáveis** (o evento existe na tela, mas deve ser recusado).
 
-| ID   | Estado  | Evento            | Resultado                           | Válida? |
-| ---- | ------- | ----------------- | ----------------------------------- | ------- |
-| T-09 | Anônimo | Add to favourites | toast "Unauthorized...", nada salvo | ✗       |
-| T-10 | Logado  | Add to favourites | produto em My favorites             | ✓       |
+#### ST-1 – Checkout (RN14, RN15, RN16, RN25 e spec "Payment" AC9)
+
+Estados: **S0** carrinho com itens · **S0v** carrinho vazio · **S1** identificação · **S2** endereço · **S3** pagamento · **S4** pagamento validado · **S5** pedido confirmado.
+
+| Estado \ Evento | Avançar (proceed)                          | Identificar-se (login, convidado ou já logado)        | Endereço completo + avançar | Check payment com pagamento válido            | Confirmar o pedido                             |
+| --------------- | ------------------------------------------ | ----------------------------------------------------- | --------------------------- | --------------------------------------------- | ---------------------------------------------- |
+| S0              | → S1 (T-01)                                | n/a                                                   | n/a                         | n/a                                           | n/a                                            |
+| S0v             | fica: "Your shopping cart is empty" (T-11) | n/a                                                   | n/a                         | n/a                                           | n/a                                            |
+| S1              | fica: sem identificação (T-06)             | → S2 (T-02 login · T-02b convidado · T-02c já logado) | n/a                         | n/a                                           | n/a                                            |
+| S2              | fica: endereço incompleto (T-07)           | n/a                                                   | → S3 (T-03)                 | n/a                                           | n/a                                            |
+| S3              | n/a                                        | n/a                                                   | n/a                         | → S4 (T-04) · pagamento inválido: fica (T-08) | n/a                                            |
+| S4              | n/a                                        | n/a                                                   | n/a                         | n/a                                           | → S5 (T-05): número da fatura e carrinho vazio |
+
+Dentro do S3, a **troca de forma de pagamento** é um evento à parte: pela spec (AC8) o formulário recomeça vazio. Trocar Gift Card → Credit Card sem preencher deveria manter o `finish` desabilitado (T-12); hoje fica habilitado (RE-10 / SC-08).
+
+| Transição | De → Para | Evento                                                     | Válida? | Casos                                    |
+| --------- | --------- | ---------------------------------------------------------- | ------- | ---------------------------------------- |
+| T-01      | S0 → S1   | Avançar com item no carrinho                               | ✓       | CT-30                                    |
+| T-02      | S1 → S2   | Login válido e avançar                                     | ✓       | CT-30                                    |
+| T-02b     | S1 → S2   | Convidado com dados válidos                                | ✓       | CT-35                                    |
+| T-02c     | S1 → S2   | Já logado: "You are already signed in as [nome]" e avançar | ✓       | CT-95                                    |
+| T-03      | S2 → S3   | Endereço completo e avançar                                | ✓       | CT-30, CT-34                             |
+| T-04      | S3 → S4   | Check payment com pagamento válido                         | ✓       | CT-30, CT-40, CT-53, CT-56, CT-57, CT-59 |
+| T-05      | S4 → S5   | Confirmar o pedido: número da fatura e carrinho vazio      | ✓       | CT-31                                    |
+| T-06      | S1 → S1   | Avançar sem identificação                                  | ✗       | CT-32                                    |
+| T-07      | S2 → S2   | Avançar com endereço incompleto                            | ✗       | CT-33                                    |
+| T-08      | S3 → S3   | Check payment com pagamento inválido                       | ✗       | CT-51                                    |
+| T-11      | S0v → S0v | Abrir o checkout com o carrinho vazio                      | ✗       | CT-96                                    |
+| T-12      | S3 → S3   | Trocar de forma de pagamento sem preencher                 | ✗       | CT-52                                    |
+
+**Cobertura:** todos os estados **7 de 7**; transições válidas **7 de 7**; todas as transições testáveis **12 de 12**. Voltar a um passo anterior e abrir um passo pelo endereço direto ficam fora até a exploração (RE-20).
+
+#### ST-2 – Bloqueio de conta (RN27, spec "User Login" AC4 e `UserService.php`)
+
+Estados: **L0** sem falhas · **L1** 1 falha · **L2** 2 falhas · **LB** bloqueada (3 falhas) · **OK** logado.
+
+| Estado \ Evento | Senha errada                                             | Senha certa                                           |
+| --------------- | -------------------------------------------------------- | ----------------------------------------------------- |
+| L0              | → L1: "Invalid email or password" (T-13)                 | → OK (T-17)                                           |
+| L1              | → L2: "Invalid email or password" (T-14)                 | → OK; contador volta a 0 (T-18)                       |
+| L2              | → LB: ainda "Invalid email or password" (T-15)           | → OK; contador volta a 0 (T-19)                       |
+| LB              | fica: "Account locked, too many failed attempts…" (T-16) | fica: "Account locked…"; o bloqueio não expira (T-20) |
+
+A 3ª senha errada já bloqueia a conta, mas a mensagem de bloqueio só aparece **na tentativa seguinte**: o código verifica o contador antes de autenticar (RE-02).
+
+| Transição   | Casos        |
+| ----------- | ------------ |
+| T-13 a T-16 | CT-04, CT-97 |
+| T-17        | CT-01        |
+| T-18, T-19  | CT-98        |
+| T-20        | CT-99        |
+
+**Cobertura:** todos os estados **5 de 5**; transições **8 de 8** (aqui não há transição inválida testável: todo evento tem resposta definida). **Todos os casos da ST-2 exigem uma conta descartável**, nunca a do `.env` nem a dos secrets. A conta de administrador, que nunca bloqueia (spec AC5), fica fora: o admin do site público é compartilhado.
+
+#### ST-3 – Favoritar (RN11 e spec "Product Detail" AC11 a AC13)
+
+| Estado \ Evento                | Add to favourites                                                       |
+| ------------------------------ | ----------------------------------------------------------------------- |
+| Visitante                      | fica: "Unauthorized, can not add product to your favorite list." (T-09) |
+| Cliente, produto fora da lista | → na lista: "Product added to your favorites list." (T-10)              |
+| Cliente, produto já na lista   | fica: "Product already in your favorites list." (T-21)                  |
+
+| Transição | Válida? | Casos |
+| --------- | ------- | ----- |
+| T-09      | ✗       | CT-23 |
+| T-10      | ✓       | CT-24 |
+| T-21      | ✗       | CT-78 |
+
+**Cobertura:** estados **3 de 3**; transições **3 de 3**.
+
+**O que mudou na revisão** (a lista T-01 a T-10 veio do PR #6, gerado por IA):
+
+| Item | Problema                                                                                                  | Correção                                                     | Código |
+| ---- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------ |
+| ST-1 | Só a lista de transições: sem a tabela estado × evento, não dava para ver as células inválidas e as `n/a` | Tabela estado × evento                                       | OUT    |
+| ST-1 | Sem critério de cobertura declarado ("100%" de quê?)                                                      | Três critérios do CTFL, com a contagem de cada um            | OUT    |
+| T-02 | Juntava login e convidado numa transição só                                                               | T-02 (login), T-02b (convidado) e T-02c (já logado, da spec) | PAR    |
+| T-05 | "Oráculo a confirmar" no pedido confirmado                                                                | Número da fatura e carrinho vazio (spec AC9)                 | ASS    |
+| —    | Faltavam o carrinho vazio (T-11) e a troca de forma de pagamento (T-12)                                   | Duas transições inválidas novas                              | NEG    |
+
+A ST-2 é nova (a RN27 entrou na E0 depois do PR #6). A ST-3 ganhou a T-21, da spec.
 
 ### Cobertura planejada
 
-| Técnica             | Itens                                                                        | Cobertura                            |
-| ------------------- | ---------------------------------------------------------------------------- | ------------------------------------ |
-| EP                  | 24 elementos (P-01 a P-23, com P-06a e P-06b), partições válidas e inválidas | 23 de 24 elementos (P-16 no passo 7) |
-| BVA                 | 50 valores (42 de 2 valores + 8 de 3 valores), em 13 regras                  | 100% com caso (revisado no passo 7)  |
-| Tabela de decisão   | 21 colunas em 3 tabelas (DT-1: 10, DT-2: 6, DT-3: 5)                         | 100% com caso (revisado no passo 8)  |
-| Transição de estado | 6 válidas + 4 inválidas                                                      | 100%                                 |
+| Técnica             | Itens                                                                        | Cobertura                           |
+| ------------------- | ---------------------------------------------------------------------------- | ----------------------------------- |
+| EP                  | 24 elementos (P-01 a P-23, com P-06a e P-06b), partições válidas e inválidas | 24 de 24 (P-16 coberta no passo 7)  |
+| BVA                 | 50 valores (42 de 2 valores + 8 de 3 valores), em 13 regras                  | 100% com caso (revisado no passo 7) |
+| Tabela de decisão   | 21 colunas em 3 tabelas (DT-1: 10, DT-2: 6, DT-3: 5)                         | 100% com caso (revisado no passo 8) |
+| Transição de estado | 3 máquinas: ST-1 (7 estados, 12 transições), ST-2 (5, 8), ST-3 (3, 3)        | 100% nos três critérios (passo 9)   |
 
 ## 3. Casos de teste
 
@@ -372,7 +442,7 @@ Legenda: **Pos** positivo · **Neg** negativo · **Alt** alternativo · **Risco*
 | ID    | Técnica (item)                                 | Tipo  | P   | Pré-condição / Dados                                                     | Ação                                                                                                                                             | Resultado esperado                                                                         |
 | ----- | ---------------------------------------------- | ----- | --- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
 | CT-30 | Transição (T-01 a T-04)                        | Pos   | 1   | PC-2 + 1 item                                                            | 1. Clicar `proceed-1`. 2. Clicar `proceed-2`. 3. Preencher o endereço e clicar `proceed-3`. 4. Escolher Cash on Delivery e clicar Check payment. | 1. Passo SIGN IN. 2. Passo BILLING ADDRESS. 3. Passo PAYMENT. 4. "Payment was successful". |
-| CT-31 | Transição (T-05)                               | Pos   | 1   | estado após o CT-30                                                      | 1. Confirmar o pedido.                                                                                                                           | 1. Pedido confirmado e fatura em My invoices (a confirmar).                                |
+| CT-31 | Transição (T-05)                               | Pos   | 1   | estado após o CT-30                                                      | 1. Confirmar o pedido.                                                                                                                           | 1. Confirmação com o número da fatura e carrinho vazio (spec AC9; `@spec-v5`).             |
 | CT-32 | Transição (T-06)                               | Neg   | 1   | PC-1 + 1 item, no passo 2                                                | 1. Tentar avançar sem login nem guest.                                                                                                           | 1. Não há como ir ao Billing (`proceed-2` só aparece após autenticar).                     |
 | CT-33 | Transição (T-07) + EP (P-10, um vazio por vez) | Neg   | 1   | PC-2, passo 3. **Variações a–f:** país, CEP, número, rua, cidade, estado | 1. Preencher todos menos o da variação.                                                                                                          | 1. `proceed-3` permanece desabilitado.                                                     |
 | CT-34 | EP (P-10 válida)                               | Pos   | 1   | PC-2, passo 3 com endereço pré-preenchido parcial                        | 1. Completar os campos que faltam.                                                                                                               | 1. `proceed-3` habilita.                                                                   |
@@ -383,34 +453,34 @@ Legenda: **Pos** positivo · **Neg** negativo · **Alt** alternativo · **Risco*
 
 ### RN17–RN25 – Pagamento (PC-3)
 
-| ID    | Técnica (item)                                     | Tipo  | P   | Dados                                                                                | Ação                                                                          | Resultado esperado                                                                                      |
-| ----- | -------------------------------------------------- | ----- | --- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| CT-39 | DT (R1)                                            | Neg   | 1   | nenhum método                                                                        | 1. Observar o botão.                                                          | 1. Check payment desabilitado.                                                                          |
-| CT-40 | DT (R4) + EP (P-13, P-14 válidas) + BVA (B-22 = 3) | Pos   | 1   | Credit Card: `1111-1111-1111-1111`, mês seguinte/ano, CVV `123`, titular `Test User` | 1. Selecionar Credit Card e preencher. 2. Clicar Check payment.               | 2. "Payment was successful".                                                                            |
-| CT-41 | EP (P-13)                                          | Neg   | 1   | número `1`                                                                           | 1. Preencher o resto válido. 2. Sair do campo.                                | 2. "Invalid card number format."                                                                        |
-| CT-42 | EP (P-13 sem hífen)                                | Neg   | 2   | número `1111111111111111` (sem hífen)                                                | 1. Preencher o resto válido. 2. Sair do campo.                                | 2. Esperado pela spec (XXXX-XXXX-XXXX-XXXX): "Invalid card number format." A confirmar no site (RE-06). |
-| CT-43 | EP (P-14)                                          | Neg   | 1   | validade `1`                                                                         | 1. Preencher. 2. Sair do campo.                                               | 2. "Invalid date format. Use MM/YYYY."                                                                  |
-| CT-44 | BVA (B-21 mês anterior)                            | Neg   | 1   | mês anterior ao atual                                                                | 1. Preencher. 2. Sair do campo.                                               | 2. "Expiration date must be in the future."                                                             |
-| CT-45 | BVA (B-21 mês atual)                               | Pos   | 1   | mês e ano atuais                                                                     | 1. Preencher. 2. Sair do campo.                                               | 2. Sem erro de validade: o mês atual é aceito (RN21, confirmado em 24/11; a spec diz "futuro": SC-03).  |
-| CT-46 | BVA (B-21 mês seguinte)                            | Pos   | 1   | mês seguinte                                                                         | 1. Preencher.                                                                 | 1. Sem erro de validade.                                                                                |
-| CT-47 | BVA (B-22 = 2)                                     | Neg   | 1   | CVV `12`                                                                             | 1. Preencher. 2. Sair do campo.                                               | 2. "CVV must be 3 or 4 digits."                                                                         |
-| CT-48 | BVA (B-22 = 4)                                     | Pos   | 1   | CVV `1234`                                                                           | 1. Preencher.                                                                 | 1. Sem erro de CVV.                                                                                     |
-| CT-49 | BVA (B-22 = 5)                                     | Neg   | 1   | CVV `12345`                                                                          | 1. Preencher. 2. Sair do campo.                                               | 2. "CVV must be 3 or 4 digits."                                                                         |
-| CT-50 | EP (P-17 com dígito)                               | Neg   | 2   | titular `Jo1`                                                                        | 1. Preencher o resto válido. 2. Observar o botão.                             | 2. Check payment desabilitado, sem mensagem de erro (RN28, confirmado em 24/11).                        |
-| CT-51 | DT (R3)                                            | Neg   | 1   | Credit Card com CVV inválido, resto válido                                           | 1. Preencher.                                                                 | 1. Check payment não conclui o pagamento.                                                               |
-| CT-52 | Suposição de erro                                  | Risco | 1   | trocar Bank Transfer → Credit Card sem preencher                                     | 1. Selecionar Bank Transfer. 2. Trocar para Credit Card. 3. Observar o botão. | 3. Esperado pela RN17: desabilitado. Observado no E0: habilitado uma vez.                               |
-| CT-53 | DT (R4) + EP (P-12 válida)                         | Pos   | 1   | Bank Transfer: `Test Bank`, `Test User`, `12345678`                                  | 1. Preencher. 2. Clicar Check payment.                                        | 2. "Payment was successful".                                                                            |
-| CT-54 | EP (P-12 inválida)                                 | Neg   | 1   | bank name `Bank1`                                                                    | 1. Preencher o resto válido. 2. Sair do campo.                                | 2. "Bank name can only contain letters and spaces."                                                     |
-| CT-55 | EP (campo obrigatório)                             | Neg   | 2   | **Variações a–c:** bank name, account name, account number vazios                    | 1. Preencher os outros.                                                       | 1. Check payment desabilitado.                                                                          |
-| CT-56 | DT (R2)                                            | Pos   | 1   | Cash on Delivery                                                                     | 1. Selecionar. 2. Clicar Check payment.                                       | 1. Botão habilitado, sem campos extras. 2. "Payment was successful".                                    |
-| CT-57 | EP (P-15 válidas)                                  | Pos   | 1   | **Variações a–d:** 3, 6, 9, 12 parcelas                                              | 1. Selecionar Buy Now Pay Later e as parcelas. 2. Clicar Check payment.       | 2. "Payment was successful" (observado com 3 parcelas).                                                 |
-| CT-58 | EP (P-15 inválida)                                 | Neg   | 1   | BNPL sem parcela                                                                     | 1. Selecionar BNPL.                                                           | 1. Check payment desabilitado.                                                                          |
-| CT-59 | DT (R4) + BVA (B-24a = 16, B-24b = 4)              | Pos   | 1   | Gift Card: `ABCD1234EFGH5678`, código `1234`                                         | 1. Preencher. 2. Clicar Check payment.                                        | 2. "Payment was successful" (a confirmar: o E0 só viu o botão habilitado).                              |
-| CT-60 | BVA (B-24a = 15)                                   | Neg   | 1   | número com 15 caracteres                                                             | 1. Preencher. 2. Sair do campo.                                               | 2. "Please enter a valid gift card number: exactly 16 letters and/or digits."                           |
-| CT-61 | BVA (B-24a = 17)                                   | Neg   | 1   | número com 17 caracteres                                                             | 1. Preencher. 2. Sair do campo.                                               | 2. A mesma mensagem do CT-60.                                                                           |
-| CT-62 | BVA (B-24b = 3)                                    | Neg   | 1   | código `123`                                                                         | 1. Preencher. 2. Sair do campo.                                               | 2. "Please enter a valid validation code: exactly 4 letters and/or digits."                             |
-| CT-63 | BVA (B-24b = 5)                                    | Neg   | 1   | código `12345`                                                                       | 1. Preencher. 2. Sair do campo.                                               | 2. A mesma mensagem do CT-62.                                                                           |
-| CT-64 | Suposição de erro                                  | Risco | 1   | pagamento válido (como no CT-56)                                                     | 1. Clicar duas vezes rápido em Check payment e na confirmação.                | 1. Um único pedido gerado, sem cobrança duplicada.                                                      |
+| ID    | Técnica (item)                                     | Tipo  | P   | Dados                                                                                  | Ação                                                                             | Resultado esperado                                                                                                                                            |
+| ----- | -------------------------------------------------- | ----- | --- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CT-39 | DT (R1)                                            | Neg   | 1   | nenhum método                                                                          | 1. Observar o botão.                                                             | 1. Check payment desabilitado.                                                                                                                                |
+| CT-40 | DT (R4) + EP (P-13, P-14 válidas) + BVA (B-22 = 3) | Pos   | 1   | Credit Card: `1111-1111-1111-1111`, mês seguinte/ano, CVV `123`, titular `Test User`   | 1. Selecionar Credit Card e preencher. 2. Clicar Check payment.                  | 2. "Payment was successful".                                                                                                                                  |
+| CT-41 | EP (P-13)                                          | Neg   | 1   | número `1`                                                                             | 1. Preencher o resto válido. 2. Sair do campo.                                   | 2. "Invalid card number format."                                                                                                                              |
+| CT-42 | EP (P-13 sem hífen)                                | Neg   | 2   | número `1111111111111111` (sem hífen)                                                  | 1. Preencher o resto válido. 2. Sair do campo.                                   | 2. Esperado pela spec (XXXX-XXXX-XXXX-XXXX): "Invalid card number format." A confirmar no site (RE-06).                                                       |
+| CT-43 | EP (P-14)                                          | Neg   | 1   | validade `1`                                                                           | 1. Preencher. 2. Sair do campo.                                                  | 2. "Invalid date format. Use MM/YYYY."                                                                                                                        |
+| CT-44 | BVA (B-21 mês anterior)                            | Neg   | 1   | mês anterior ao atual                                                                  | 1. Preencher. 2. Sair do campo.                                                  | 2. "Expiration date must be in the future."                                                                                                                   |
+| CT-45 | BVA (B-21 mês atual)                               | Pos   | 1   | mês e ano atuais                                                                       | 1. Preencher. 2. Sair do campo.                                                  | 2. Sem erro de validade: o mês atual é aceito (RN21, confirmado em 24/11; a spec diz "futuro": SC-03).                                                        |
+| CT-46 | BVA (B-21 mês seguinte)                            | Pos   | 1   | mês seguinte                                                                           | 1. Preencher.                                                                    | 1. Sem erro de validade.                                                                                                                                      |
+| CT-47 | BVA (B-22 = 2)                                     | Neg   | 1   | CVV `12`                                                                               | 1. Preencher. 2. Sair do campo.                                                  | 2. "CVV must be 3 or 4 digits."                                                                                                                               |
+| CT-48 | BVA (B-22 = 4)                                     | Pos   | 1   | CVV `1234`                                                                             | 1. Preencher.                                                                    | 1. Sem erro de CVV.                                                                                                                                           |
+| CT-49 | BVA (B-22 = 5)                                     | Neg   | 1   | CVV `12345`                                                                            | 1. Preencher. 2. Sair do campo.                                                  | 2. "CVV must be 3 or 4 digits."                                                                                                                               |
+| CT-50 | EP (P-17 com dígito)                               | Neg   | 2   | titular `Jo1`                                                                          | 1. Preencher o resto válido. 2. Observar o botão.                                | 2. Check payment desabilitado, sem mensagem de erro (RN28, confirmado em 24/11).                                                                              |
+| CT-51 | DT (R3)                                            | Neg   | 1   | Credit Card com CVV inválido, resto válido                                             | 1. Preencher.                                                                    | 1. Check payment não conclui o pagamento.                                                                                                                     |
+| CT-52 | ST-1 (T-12)                                        | Neg   | 1   | **Variações a–b:** Gift Card → Credit Card; Bank Transfer → Credit Card, sem preencher | 1. Selecionar a primeira forma. 2. Trocar para Credit Card. 3. Observar o botão. | 3. Desabilitado (RN17; a spec AC8 diz que o formulário recomeça). **Bug conhecido:** a variação a ficou habilitada em 3 de 3 execuções na E0 (RE-10 / SC-08). |
+| CT-53 | DT (R4) + EP (P-12 válida)                         | Pos   | 1   | Bank Transfer: `Test Bank`, `Test User`, `12345678`                                    | 1. Preencher. 2. Clicar Check payment.                                           | 2. "Payment was successful".                                                                                                                                  |
+| CT-54 | EP (P-12 inválida)                                 | Neg   | 1   | bank name `Bank1`                                                                      | 1. Preencher o resto válido. 2. Sair do campo.                                   | 2. "Bank name can only contain letters and spaces."                                                                                                           |
+| CT-55 | EP (campo obrigatório)                             | Neg   | 2   | **Variações a–c:** bank name, account name, account number vazios                      | 1. Preencher os outros.                                                          | 1. Check payment desabilitado.                                                                                                                                |
+| CT-56 | DT (R2)                                            | Pos   | 1   | Cash on Delivery                                                                       | 1. Selecionar. 2. Clicar Check payment.                                          | 1. Botão habilitado, sem campos extras. 2. "Payment was successful".                                                                                          |
+| CT-57 | EP (P-15 válidas)                                  | Pos   | 1   | **Variações a–d:** 3, 6, 9, 12 parcelas                                                | 1. Selecionar Buy Now Pay Later e as parcelas. 2. Clicar Check payment.          | 2. "Payment was successful" (observado com 3 parcelas).                                                                                                       |
+| CT-58 | EP (P-15 inválida)                                 | Neg   | 1   | BNPL sem parcela                                                                       | 1. Selecionar BNPL.                                                              | 1. Check payment desabilitado.                                                                                                                                |
+| CT-59 | DT (R4) + BVA (B-24a = 16, B-24b = 4)              | Pos   | 1   | Gift Card: `ABCD1234EFGH5678`, código `1234`                                           | 1. Preencher. 2. Clicar Check payment.                                           | 2. "Payment was successful" (a confirmar: o E0 só viu o botão habilitado).                                                                                    |
+| CT-60 | BVA (B-24a = 15)                                   | Neg   | 1   | número com 15 caracteres                                                               | 1. Preencher. 2. Sair do campo.                                                  | 2. "Please enter a valid gift card number: exactly 16 letters and/or digits."                                                                                 |
+| CT-61 | BVA (B-24a = 17)                                   | Neg   | 1   | número com 17 caracteres                                                               | 1. Preencher. 2. Sair do campo.                                                  | 2. A mesma mensagem do CT-60.                                                                                                                                 |
+| CT-62 | BVA (B-24b = 3)                                    | Neg   | 1   | código `123`                                                                           | 1. Preencher. 2. Sair do campo.                                                  | 2. "Please enter a valid validation code: exactly 4 letters and/or digits."                                                                                   |
+| CT-63 | BVA (B-24b = 5)                                    | Neg   | 1   | código `12345`                                                                         | 1. Preencher. 2. Sair do campo.                                                  | 2. A mesma mensagem do CT-62.                                                                                                                                 |
+| CT-64 | Suposição de erro                                  | Risco | 1   | pagamento válido (como no CT-56)                                                       | 1. Clicar duas vezes rápido em Check payment e na confirmação.                   | 1. Um único pedido gerado, sem cobrança duplicada.                                                                                                            |
 
 ### RN26 – Busca (PC-1 em `/`)
 
@@ -470,6 +540,16 @@ Casos dos valores-limite que não tinham cobertura. `@spec-v5` = resultado esper
 | CT-92 | DT-2 (R5)      | Pos  | 1   | Carrinho com 1 equipamento de aluguel (1 hora) e 1 Combination Pliers  | 1. Abrir `/checkout`.                | 1. Subtotal = soma das linhas; desconto de 15% sobre o subtotal; total = subtotal − desconto (`@spec-v5`). |
 | CT-93 | DT-2 (R6)      | Pos  | 2   | Como no CT-92, com Combination Pliers qtd 2                            | 1. Abrir `/checkout`.                | 1. Mesmo cálculo do CT-92, com a linha do alicate = 2 × $14.15 (`@spec-v5`).                               |
 | CT-94 | DT-2 (R5 → R1) | Alt  | 2   | Carrinho do CT-92                                                      | 1. Excluir o equipamento de aluguel. | 1. O desconto de 15% sai; total = subtotal (`@spec-v5`).                                                   |
+
+### Casos novos do passo 9 – transição de estado
+
+| ID    | Técnica (item)     | Tipo | P   | Pré-condição / Dados                                  | Ação                                                                                     | Resultado esperado                                                                                                   |
+| ----- | ------------------ | ---- | --- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| CT-95 | ST-1 (T-02c)       | Pos  | 2   | PC-2 (logado) com 1 item no carrinho                  | 1. Avançar do carrinho para a identificação. 2. Avançar.                                 | 1. "You are already signed in as [nome]" (`@spec-v5`). 2. Vai para o endereço.                                       |
+| CT-96 | ST-1 (T-11)        | Neg  | 3   | PC-1, carrinho vazio                                  | 1. Abrir `/checkout`.                                                                    | 1. "Your shopping cart is empty"; não há como avançar (`@spec-v5`).                                                  |
+| CT-97 | ST-2 (T-13 a T-16) | Neg  | 1   | **Conta descartável** criada para o teste, sem falhas | 1. Senha errada. 2. Senha errada. 3. Senha errada. 4. Senha errada de novo.              | 1 a 3. "Invalid email or password". 4. "Account locked, too many failed attempts. Please contact the administrator." |
+| CT-98 | ST-2 (T-18, T-19)  | Pos  | 1   | **Conta descartável**, sem falhas                     | 1. Duas senhas erradas. 2. Senha certa. 3. Sair. 4. Duas senhas erradas. 5. Senha certa. | 2 e 5. Login funciona: o contador voltou a 0 depois do passo 2 (senão o passo 4 bloquearia a conta).                 |
+| CT-99 | ST-2 (T-20)        | Neg  | 1   | **Conta descartável** já bloqueada (depois do CT-97)  | 1. Senha certa.                                                                          | 1. "Account locked, too many failed attempts. Please contact the administrator."; o bloqueio não expira.             |
 
 ## 4. Resumo de cobertura
 
