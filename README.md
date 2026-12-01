@@ -25,7 +25,7 @@ O foco é o **domínio de pagamento**: carrinho, checkout e as 5 formas de pagam
 | E4    | [CI/CD com GitHub Actions](docs/e4-ci-cd.md)                             | ✅     |
 | E5    | [Cenários de teste com IA](docs/e5-casos-de-teste.md)                    | ✅     |
 | Extra | [Relatório Allure no CI](docs/extra-allure.md)                           | ✅     |
-| E6    | Plano de testes                                                          | ⏳     |
+| E6    | [Plano de testes](docs/e6-plano-de-testes.md)                            | ✅     |
 | E7    | Automação: login, catálogo, carrinho e checkout                          | ⏳     |
 | E8    | Execução: versão normal x versão com bugs                                | ⏳     |
 | E9    | Métricas e resultados                                                    | ⏳     |
