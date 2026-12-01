@@ -162,17 +162,52 @@ Separador: `·` divide partições diferentes na mesma célula.
 
 As P-17 a P-23 são novas: vieram das RN27–RN29 (adicionadas à E0 depois do PR #6), da spec v5 e da comparação com a IA no passo 5 (titular com acento).
 
-### Valor-limite (B), 2 valores
+### Valor-limite (B), 2 e 3 valores
 
-| ID    | Regra                      | Valores                                                   |
-| ----- | -------------------------- | --------------------------------------------------------- |
-| B-06  | Senha ≥ 6                  | 5 ✗ / 6 ✓                                                 |
-| B-08  | Mensagem ≥ 50              | 49 ✗ / 50 ✓                                               |
-| B-09  | Quantidade 1–99            | 0 ✗ / 1 ✓ / 99 ✓ / 100 ✗                                  |
-| B-21  | Validade no futuro         | mês anterior ✗ / mês atual (a confirmar) / mês seguinte ✓ |
-| B-22  | CVV 3–4 dígitos            | 2 ✗ / 3 ✓ / 4 ✓ / 5 ✗                                     |
-| B-24a | Vale-presente: número = 16 | 15 ✗ / 16 ✓ / 17 ✗                                        |
-| B-24b | Vale-presente: código = 4  | 3 ✗ / 4 ✓ / 5 ✗                                           |
+Revisado no passo 7 com o CTFL 4.2.2. Só vale para partições **ordenadas** (números, tamanhos, datas). Os itens de cobertura são os valores:
+
+- **2 valores:** o limite e o vizinho da partição ao lado.
+- **3 valores:** o limite e os dois vizinhos.
+
+Cobertura = valores testados ÷ valores identificados.
+
+Os 3 valores são aplicados nos limites de risco alto (pagamento, quantidade e total) e nos que o plano da E5 pediu (senha e mensagem). Nos demais, 2 valores.
+
+| ID    | Regra                                          | Fonte        | 2 valores                                             | 3 valores (o que acrescenta)                 |
+| ----- | ---------------------------------------------- | ------------ | ----------------------------------------------------- | -------------------------------------------- |
+| B-06a | Senha: mínimo 6 (visto na E0)                  | RN06 (SC-01) | 5 ✗ · 6 ✓                                             | + 7 ✓                                        |
+| B-06b | Senha: mínimo 8 (spec)                         | spec (SC-01) | 7 ✗ · 8 ✓                                             | + 9 ✓                                        |
+| B-08  | Mensagem: mínimo 50                            | RN08         | 49 ✗ · 50 ✓                                           | + 51 ✓                                       |
+| B-09  | Quantidade no produto: 1 a 99                  | RN09 (SC-02) | 0 → 1 · 1 ✓ · 99 ✓ · 100 → 99                         | + 2 ✓ · 98 ✓                                 |
+| B-29  | Quantidade no carrinho: 1 a 99                 | RN29         | 0 → 1 · 1 ✓ · 99 ✓ · 100 → 99                         | + 2 ✓ · 98 ✓                                 |
+| B-21  | Validade: a partir do mês atual                | RN21 (SC-03) | mês anterior ✗ · mês atual ✓                          | + mês seguinte ✓                             |
+| B-22  | CVV: 3 a 4 dígitos                             | RN22         | 2 ✗ · 3 ✓ · 4 ✓ · 5 ✗                                 | nada: os vizinhos de 3 e 4 já estão na lista |
+| B-24a | Vale-presente: número com 16                   | RN24         | 15 ✗ · 16 ✓ · 17 ✗                                    | nada: partição de um valor só                |
+| B-24b | Vale-presente: código com 4                    | RN24         | 3 ✗ · 4 ✓ · 5 ✗                                       | nada: partição de um valor só                |
+| B-16  | Busca: 3 a 40 caracteres                       | spec         | 2 ✗ · 3 ✓ · 40 ✓ · 41 ✗                               | — (risco baixo)                              |
+| B-14  | E-mail do registro: até 256 caracteres         | spec         | 256 ✓ · 257 ✗                                         | — (risco baixo)                              |
+| B-30  | Endereço: rua 70, cidade 40, estado 40, CEP 10 | spec (SC-07) | no limite ✓ · limite + 1 ✗, em cada campo (8 valores) | — (risco baixo)                              |
+| B-31  | Aluguel: 1 a 10 horas                          | spec         | 1 ✓ · 10 ✓ (0 e 11 inviáveis: o slider não chega)     | —                                            |
+
+**Cobertura:** 42 valores de 2 valores e mais 8 dos 3 valores, num total de **50 valores**. Todos têm caso depois do passo 7 (CT-80 a CT-90 e os casos antigos). Os valores marcados `@spec-v5` nos casos ainda precisam ser observados no site.
+
+**Onde os 3 valores acrescentam e onde não acrescentam** (gancho do post de 12/01):
+
+- **Acrescentam 8 casos:** na senha, na mensagem e na validade (1 cada); na quantidade do produto e do carrinho (2 cada, um perto de cada ponta).
+- **Não acrescentam nada:** no CVV e no vale-presente. Com uma faixa de 2 valores (3 e 4) ou de 1 valor (16 e 4), os vizinhos de um limite são os próprios limites ou já estão na lista dos 2 valores.
+
+**Um valor que decide o SC-01:** a senha com **7 caracteres** que atende a composição (CT-80) separa as duas regras. Pela E0 (mínimo 6) ela é aceita; pela spec (mínimo 8) é recusada.
+
+**O que mudou na revisão** (a B-06 a B-24 vieram do PR #6, gerado por IA):
+
+| Item | Problema                                                                                             | Correção                           | Código |
+| ---- | ---------------------------------------------------------------------------------------------------- | ---------------------------------- | ------ |
+| B-21 | "Mês atual (a confirmar)" sem resultado esperado, embora a E0 tenha confirmado em 24/11 que é aceito | Resultado esperado: aceito (CT-45) | ASS    |
+| B-09 | "0 ✗ / 100 ✗" como rejeição; o site não rejeita, ele ajusta (100 vira 99) e o 0 volta para 1         | Resultado esperado: valor ajustado | ASS    |
+| —    | A quantidade no carrinho (RN29) não tinha limites                                                    | B-29 com 2 e 3 valores             | LIM    |
+| —    | Só 2 valores em todos os limites, embora o plano previsse 3 valores nos de risco alto                | 3 valores em 7 limites             | LIM    |
+
+As B-14, B-16, B-30 e B-31 são novas: vieram da spec v5, no passo 6.
 
 ### Tabela de decisão – liberação do pagamento (RN17)
 
@@ -216,12 +251,12 @@ Estados: S0 Cart · S1 Sign in · S2 Billing · S3 Payment · S4 Pagamento valid
 
 ### Cobertura planejada
 
-| Técnica             | Itens                                                                        | Cobertura                                           |
-| ------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------- |
-| EP                  | 24 elementos (P-01 a P-23, com P-06a e P-06b), partições válidas e inválidas | 23 de 24 elementos (P-16 no passo 7)                |
-| BVA                 | 21 valores                                                                   | 100% (mês atual da validade sem resultado esperado) |
-| Tabela de decisão   | 7 colunas viáveis                                                            | 100%                                                |
-| Transição de estado | 6 válidas + 4 inválidas                                                      | 100%                                                |
+| Técnica             | Itens                                                                        | Cobertura                            |
+| ------------------- | ---------------------------------------------------------------------------- | ------------------------------------ |
+| EP                  | 24 elementos (P-01 a P-23, com P-06a e P-06b), partições válidas e inválidas | 23 de 24 elementos (P-16 no passo 7) |
+| BVA                 | 50 valores (42 de 2 valores + 8 de 3 valores), em 13 regras                  | 100% com caso (revisado no passo 7)  |
+| Tabela de decisão   | 7 colunas viáveis                                                            | 100%                                 |
+| Transição de estado | 6 válidas + 4 inválidas                                                      | 100%                                 |
 
 ## 3. Casos de teste
 
@@ -266,7 +301,7 @@ Legenda: **Pos** positivo · **Neg** negativo · **Alt** alternativo · **Risco*
 | ID    | Técnica (item)   | Tipo | P   | Dados                | Ação                                  | Resultado esperado                                                                                                           |
 | ----- | ---------------- | ---- | --- | -------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | CT-18 | BVA (B-09 = 1)   | Neg  | 2   | quantidade inicial 1 | 1. Clicar −.                          | 1. A quantidade continua 1.                                                                                                  |
-| CT-19 | BVA (B-09 = 0)   | Neg  | 2   | digitar `0`          | 1. Digitar 0. 2. Clicar Add to cart.  | 2. Não adiciona 0 unidades (comportamento exato a confirmar; o input tem `min=1`).                                           |
+| CT-19 | BVA (B-09 = 0)   | Neg  | 2   | digitar `0`          | 1. Digitar 0. 2. Clicar Add to cart.  | 2. A quantidade volta para 1 (spec: o valor é limitado entre 1 e o máximo; a confirmar no site; o input tem `min=1`).        |
 | CT-20 | BVA (B-09 = 99)  | Pos  | 2   | digitar `99`         | 1. Digitar 99. 2. Clicar Add to cart. | 2. Toast "Product added to shopping cart."; badge mostra 99.                                                                 |
 | CT-21 | BVA (B-09 = 100) | Neg  | 2   | digitar `100`        | 1. Digitar 100. 2. Sair do campo.     | 2. Valor ajustado para 99 e/ou toast "You can order at most 99 of this product." (observado com 1000; com 100 é inferência). |
 
@@ -280,13 +315,13 @@ Legenda: **Pos** positivo · **Neg** negativo · **Alt** alternativo · **Risco*
 
 ### RN12 / RN13 – Carrinho
 
-| ID    | Técnica (item)     | Tipo  | P   | Pré-condição / Dados                                      | Ação                                                            | Resultado esperado                                                                     |
-| ----- | ------------------ | ----- | --- | --------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| CT-25 | Suposição de erro  | Risco | 2   | carrinho com 1 item                                       | 1. Em `/checkout`, mudar a quantidade para 0. 2. Sair do campo. | 2. Item removido ou erro amigável; total nunca negativo nem NaN (a confirmar).         |
-| CT-26 | EP + DT (R1)       | Pos   | 1   | carrinho vazio; Combination Pliers qtd 1                  | 1. Adicionar ao carrinho. 2. Abrir `/checkout`.                 | 1. Toast "Product added to shopping cart."; badge = 1. 2. Linha $14.15 e total $14.15. |
-| CT-27 | DT (R2)            | Pos   | 1   | Combination Pliers qtd 2                                  | 1. Adicionar. 2. Abrir `/checkout`.                             | 2. Linha $28.30 e total $28.30.                                                        |
-| CT-28 | DT (R3)            | Pos   | 1   | Combination Pliers ($14.15) + Pliers ($12.01), qtd 1 cada | 1. Adicionar os dois. 2. Abrir `/checkout`.                     | 2. Linhas $14.15 e $12.01; total $26.16.                                               |
-| CT-29 | DT (R2, alteração) | Alt   | 2   | carrinho do CT-26                                         | 1. Alterar a quantidade para 3 no carrinho.                     | 1. Linha e total recalculados para $42.45.                                             |
+| ID    | Técnica (item)     | Tipo | P   | Pré-condição / Dados                                      | Ação                                                            | Resultado esperado                                                                                        |
+| ----- | ------------------ | ---- | --- | --------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| CT-25 | BVA (B-29 = 0)     | Neg  | 2   | carrinho com 1 item                                       | 1. Em `/checkout`, mudar a quantidade para 0. 2. Sair do campo. | 2. A quantidade volta para 1 e o total é recalculado (RN29). Aviso ao voltar para 1: a confirmar (RE-26). |
+| CT-26 | EP + DT (R1)       | Pos  | 1   | carrinho vazio; Combination Pliers qtd 1                  | 1. Adicionar ao carrinho. 2. Abrir `/checkout`.                 | 1. Toast "Product added to shopping cart."; badge = 1. 2. Linha $14.15 e total $14.15.                    |
+| CT-27 | DT (R2)            | Pos  | 1   | Combination Pliers qtd 2                                  | 1. Adicionar. 2. Abrir `/checkout`.                             | 2. Linha $28.30 e total $28.30.                                                                           |
+| CT-28 | DT (R3)            | Pos  | 1   | Combination Pliers ($14.15) + Pliers ($12.01), qtd 1 cada | 1. Adicionar os dois. 2. Abrir `/checkout`.                     | 2. Linhas $14.15 e $12.01; total $26.16.                                                                  |
+| CT-29 | DT (R2, alteração) | Alt  | 2   | carrinho do CT-26                                         | 1. Alterar a quantidade para 3 no carrinho.                     | 1. Linha e total recalculados para $42.45.                                                                |
 
 ### RN14–RN16 – Checkout
 
@@ -312,7 +347,7 @@ Legenda: **Pos** positivo · **Neg** negativo · **Alt** alternativo · **Risco*
 | CT-42 | EP (P-13 sem hífen)                                | Neg   | 2   | número `1111111111111111` (sem hífen)                                                | 1. Preencher o resto válido. 2. Sair do campo.                                | 2. Esperado pela spec (XXXX-XXXX-XXXX-XXXX): "Invalid card number format." A confirmar no site (RE-06). |
 | CT-43 | EP (P-14)                                          | Neg   | 1   | validade `1`                                                                         | 1. Preencher. 2. Sair do campo.                                               | 2. "Invalid date format. Use MM/YYYY."                                                                  |
 | CT-44 | BVA (B-21 mês anterior)                            | Neg   | 1   | mês anterior ao atual                                                                | 1. Preencher. 2. Sair do campo.                                               | 2. "Expiration date must be in the future."                                                             |
-| CT-45 | BVA (B-21 mês atual)                               | Risco | 1   | mês e ano atuais                                                                     | 1. Preencher. 2. Sair do campo.                                               | 2. A confirmar: registrar se o mês atual é aceito.                                                      |
+| CT-45 | BVA (B-21 mês atual)                               | Pos   | 1   | mês e ano atuais                                                                     | 1. Preencher. 2. Sair do campo.                                               | 2. Sem erro de validade: o mês atual é aceito (RN21, confirmado em 24/11; a spec diz "futuro": SC-03).  |
 | CT-46 | BVA (B-21 mês seguinte)                            | Pos   | 1   | mês seguinte                                                                         | 1. Preencher.                                                                 | 1. Sem erro de validade.                                                                                |
 | CT-47 | BVA (B-22 = 2)                                     | Neg   | 1   | CVV `12`                                                                             | 1. Preencher. 2. Sair do campo.                                               | 2. "CVV must be 3 or 4 digits."                                                                         |
 | CT-48 | BVA (B-22 = 4)                                     | Pos   | 1   | CVV `1234`                                                                           | 1. Preencher.                                                                 | 1. Sem erro de CVV.                                                                                     |
@@ -364,6 +399,24 @@ Casos das partições que não tinham cobertura. `@spec-v5` = resultado esperado
 
 - **P-16** (busca com menos de 3 ou mais de 40 caracteres): sem caso; entra no passo 7, junto com os limites.
 - **P-06a e P-06b** (senha): têm casos (CT-06, CT-10 a CT-12, CT-68), mas o resultado esperado depende de qual regra o site aplica (SC-01), a confirmar no passo 14.
+
+### Casos novos do passo 7 – valor-limite
+
+Casos dos valores-limite que não tinham cobertura. `@spec-v5` = resultado esperado tirado da spec, ainda não observado no site.
+
+| ID    | Técnica (item)             | Tipo | P   | Pré-condição / Dados                                                                                          | Ação                                                              | Resultado esperado                                                                                                 |
+| ----- | -------------------------- | ---- | --- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| CT-80 | BVA (B-06a = 7, B-06b = 7) | Neg  | 2   | PC-1 em `/auth/register`, senha `Abcde1!` (7 caracteres, com maiúscula, minúscula, número e símbolo)          | 1. Preencher válido. 2. Clicar Register.                          | 2. **Decide o SC-01:** aceita pela regra da E0 (mínimo 6); recusada pela spec (mínimo 8). Registrar qual acontece. |
+| CT-81 | BVA (B-06b = 8 e 9)        | Pos  | 2   | PC-1 em `/auth/register`. **Variações a–b:** `Abcdef1!` (8) e `Abcdefg1!` (9)                                 | 1. Preencher válido. 2. Clicar Register.                          | 2. Sem erro de senha (vale pelas duas regras).                                                                     |
+| CT-82 | BVA (B-08 = 51)            | Pos  | 4   | PC-1 em `/contact`, mensagem com 51 caracteres                                                                | 1. Preencher tudo. 2. Clicar Send.                                | 2. Sem erro de tamanho; mensagem enviada.                                                                          |
+| CT-83 | BVA (B-09 = 2 e 98)        | Pos  | 2   | PC-1 na página do Combination Pliers. **Variações a–b:** quantidade 2 e 98                                    | 1. Digitar a quantidade. 2. Clicar Add to cart.                   | 2. "Product added to shopping cart." com a quantidade digitada.                                                    |
+| CT-84 | BVA (B-29 = 1, 2, 98 e 99) | Pos  | 1   | Carrinho com 1 Combination Pliers. **Variações a–d:** quantidade 1, 2, 98 e 99                                | 1. Em `/checkout`, mudar a quantidade. 2. Sair do campo.          | 2. A quantidade fica como digitada; linha e total = quantidade × $14.15 (RN13).                                    |
+| CT-85 | BVA (B-29 = 100)           | Neg  | 1   | Carrinho com 1 Combination Pliers                                                                             | 1. Em `/checkout`, mudar a quantidade para 100. 2. Sair do campo. | 2. A quantidade vira 99, com "You can order at most 99 of this product."; total = 99 × $14.15 (RN29).              |
+| CT-86 | BVA (B-16 = 2 e 41)        | Neg  | 4   | PC-1 em `/`. **Variações a–b:** termo com 2 caracteres e com 41 caracteres                                    | 1. Buscar.                                                        | 1. Busca não executada ou termo recusado (`@spec-v5`; comportamento a observar).                                   |
+| CT-87 | BVA (B-16 = 3 e 40)        | Pos  | 4   | PC-1 em `/`. **Variações a–b:** termo com 3 caracteres (`pli`) e com 40 caracteres                            | 1. Buscar.                                                        | 1. A busca executa e mostra o contador de resultados (`@spec-v5`).                                                 |
+| CT-88 | BVA (B-14 = 256 e 257)     | Neg  | 4   | PC-1 em `/auth/register`. **Variações a–b:** e-mail com 256 e com 257 caracteres                              | 1. Preencher válido. 2. Clicar Register.                          | 2. 256: aceito; 257: "Email format is invalid" (`@spec-v5`).                                                       |
+| CT-89 | BVA (B-30)                 | Neg  | 3   | PC-2 no passo Billing. **Variações a–h:** rua 70 e 71, cidade 40 e 41, estado 40 e 41, CEP 10 e 11 caracteres | 1. Preencher o campo da variação e os outros válidos.             | 1. No limite: `proceed-3` habilitado; limite + 1: campo inválido e `proceed-3` desabilitado (`@spec-v5`; SC-07).   |
+| CT-90 | BVA (B-31 = 1 e 10)        | Pos  | 4   | PC-1 na página de um equipamento de Rentals. **Variações a–b:** 1 hora e 10 horas                             | 1. Mover o slider até a duração.                                  | 1. Total = horas × preço por hora (`@spec-v5`).                                                                    |
 
 ## 4. Resumo de cobertura
 
