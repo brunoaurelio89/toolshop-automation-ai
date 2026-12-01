@@ -409,6 +409,40 @@ Os 9 casos de risco do PR #6 foram revistos. Cinco ganharam técnica formal nas 
 
 **Tipos cobertos:** entrada (5), estado (3), repetição (2), cálculo (1) e segurança (2). Pelo CTFL, a cobertura de técnicas baseadas na experiência **não é mensurável** como a das técnicas formais. A lista vale pela variedade de tipos de erro, e cresce com o que a exploração (passo 14) encontrar.
 
+### Checklist de formulários (CTFL 4.4.3)
+
+Feito no passo 13. Pelo CTFL, um checklist é uma lista de **alto nível**, baseada na experiência e no que costuma falhar. Ele dá mais cobertura e consistência entre os formulários, mas menos repetibilidade, porque cada execução pode variar os dados.
+
+| ID   | Item do checklist                                                        |
+| ---- | ------------------------------------------------------------------------ |
+| K-01 | Campo obrigatório vazio mostra a mensagem do próprio campo               |
+| K-02 | A mensagem de erro some quando o campo é corrigido                       |
+| K-03 | O envio só acontece (ou o botão só habilita) com todos os campos válidos |
+| K-04 | Os tamanhos mínimo e máximo são respeitados                              |
+| K-05 | O formato é validado (e-mail, data, número, extensão de arquivo)         |
+| K-06 | Espaços no começo e no fim são aparados                                  |
+| K-07 | Acentos e caracteres especiais são tratados sem erro técnico             |
+| K-08 | O que foi digitado não se perde depois de um erro                        |
+| K-09 | Dá para preencher e enviar só com o teclado (Tab e Enter)                |
+| K-10 | As mensagens estão no idioma escolhido (EN, RE-25) e sem texto técnico   |
+
+**Formulários × itens:** caso que cobre, `explorar` (sem caso; verificar na sessão exploratória) ou `n/a` (não se aplica).
+
+| Item | Login        | Registro                          | Contato             | Convidado    | Endereço                      | Pagamento                    |
+| ---- | ------------ | --------------------------------- | ------------------- | ------------ | ----------------------------- | ---------------------------- |
+| K-01 | CT-02, CT-03 | CT-07                             | CT-15               | CT-37        | CT-33                         | CT-55                        |
+| K-02 | explorar     | explorar                          | explorar            | explorar     | explorar                      | explorar                     |
+| K-03 | explorar     | explorar                          | explorar            | CT-35, CT-36 | CT-33, CT-34                  | CT-39, CT-51, CT-58          |
+| K-04 | n/a          | CT-10, CT-11, CT-80, CT-81, CT-88 | CT-14, CT-16, CT-82 | n/a          | CT-89                         | CT-47 a CT-49, CT-60 a CT-63 |
+| K-05 | explorar     | CT-08, CT-09, CT-74               | CT-76, CT-77        | CT-36        | explorar (CEP numérico, spec) | CT-41, CT-43                 |
+| K-06 | CT-101       | explorar                          | CT-17               | explorar     | explorar                      | explorar                     |
+| K-07 | explorar     | CT-12, CT-68                      | CT-103              | explorar     | explorar (ex.: "São Paulo")   | CT-50, CT-70, CT-100         |
+| K-08 | explorar     | explorar                          | explorar            | explorar     | CT-38                         | CT-52                        |
+| K-09 | explorar     | explorar                          | explorar            | explorar     | explorar                      | explorar                     |
+| K-10 | CT-04, CT-05 | CT-08                             | CT-16               | explorar     | n/a (não há mensagens)        | CT-50 (titular sem mensagem) |
+
+**Resultado:** 60 células, sendo **28 cobertas** por casos, **3 n/a** e **29 a explorar**. Os itens que ninguém cobre em nenhum formulário são o **K-02** (a mensagem some ao corrigir) e o **K-09** (teclado). Eles são os candidatos mais fortes para a sessão exploratória e para os testes automatizados da E7.
+
 ### Cobertura planejada
 
 | Técnica             | Itens                                                                        | Cobertura                           |
