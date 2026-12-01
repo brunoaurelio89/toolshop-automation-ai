@@ -107,13 +107,14 @@ Continuam abertos: RE-05, RE-06, RE-07, RE-08, RE-09, RE-17 e RE-25.
 
 ## 2. Técnicas e itens de cobertura
 
-| Técnica                                  | Por que foi usada                                                                                              |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Partição de equivalência (EP)            | Campos obrigatórios, formatos e listas de opções: login, registro, contato, métodos de pagamento, parcelas.    |
-| Análise de valor-limite (BVA), 2 valores | Tamanhos e faixas: senha, mensagem, quantidade, CVV, vale-presente, validade do cartão.                        |
-| Tabela de decisão                        | A combinação "método × campos válidos" decide se o pagamento é liberado; quantidade × produtos decide o total. |
-| Transição de estado                      | O wizard do checkout e o favoritar dependem do estado (anônimo/logado, passo atual).                           |
-| Suposição de erro                        | Complemento obrigatório. Cobre os pontos a confirmar do E0 e entradas atípicas.                                |
+| Técnica                                      | Por que foi usada                                                                                                    |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Partição de equivalência (EP)                | Campos obrigatórios, formatos e listas de opções: login, registro, contato, métodos de pagamento, parcelas.          |
+| Análise de valor-limite (BVA), 2 e 3 valores | Tamanhos e faixas: senha, mensagem, quantidade, CVV, vale-presente, validade, busca, endereço, aluguel.              |
+| Tabela de decisão                            | Combinações que mudam o resultado: forma × campos válidos (pagamento), itens × aluguel (desconto), campos do cartão. |
+| Transição de estado                          | O wizard do checkout, o bloqueio de conta e o favoritar dependem do estado anterior.                                 |
+| Suposição de erro                            | Complemento obrigatório. Cobre os pontos a confirmar do E0 e entradas atípicas.                                      |
+| Caixa-branca (instrução e decisão)           | **Não se aplica** nesta suíte; ver a justificativa abaixo da transição de estado.                                    |
 
 ### Partição de equivalência (P)
 
@@ -362,6 +363,21 @@ A 3ª senha errada já bloqueia a conta, mas a mensagem de bloqueio só aparece 
 | —    | Faltavam o carrinho vazio (T-11) e a troca de forma de pagamento (T-12)                                   | Duas transições inválidas novas                              | NEG    |
 
 A ST-2 é nova (a RN27 entrou na E0 depois do PR #6). A ST-3 ganhou a T-21, da spec.
+
+### Caixa-branca: por que não se aplica (CTFL 4.3)
+
+As técnicas de caixa-branca do CTFL (**cobertura de instrução** e **cobertura de decisão**) medem quanto do **código** os testes executaram:
+
+- cobertura de instrução = instruções executadas ÷ total de instruções;
+- cobertura de decisão = resultados de decisão executados ÷ total de resultados.
+
+Elas não entram nesta suíte por três motivos:
+
+1. **Nível de teste:** a suíte é de sistema (E2E), e caixa-branca é típica dos níveis de componente e de integração de componentes, feita em geral por quem desenvolve (CTFL 4.3).
+2. **Objeto de teste:** os testes rodam contra o site público do Toolshop, sem acesso ao servidor. Não há como instrumentar o código que está no ar para medir instruções ou decisões executadas.
+3. **Base de teste:** os casos são derivados das regras (RN), da spec v5 e do comportamento observado, ou seja, de técnicas de caixa-preta. Ler o código-fonte público para responder perguntas (como no RE-02 e no RE-03, com o `UserService.php`) usa o código como **base de teste**, mas não mede cobertura de código.
+
+**Quando poderia entrar:** o repositório da Testsmith tem `coverage-report.sh` e `docker-compose.coverage.yml`. Com o Toolshop rodando em Docker (já previsto no Projeto Extra de Performance), dá para medir a cobertura de código que a suíte E2E alcança. Isso fica como ideia para as fases extras, não como parte da E5.
 
 ### Cobertura planejada
 
