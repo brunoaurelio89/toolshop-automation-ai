@@ -23,7 +23,7 @@ O foco é o **domínio de pagamento**: carrinho, checkout e as 5 formas de pagam
 | E2    | [Arquitetura](docs/arquitetura.md)                                       | ✅     |
 | E3    | [Instalação do Playwright e primeiro teste](docs/e3-setup-playwright.md) | ✅     |
 | E4    | [CI/CD com GitHub Actions](docs/e4-ci-cd.md)                             | ✅     |
-| E5    | [Cenários de teste com IA](docs/e5-casos-de-teste.md)                    | ⏳     |
+| E5    | [Cenários de teste com IA](docs/e5-casos-de-teste.md)                    | ✅     |
 | Extra | Relatório Allure no CI (depois da E5)                                    | ⏳     |
 | E6    | Plano de testes                                                          | ⏳     |
 | E7    | Automação: login, catálogo, carrinho e checkout                          | ⏳     |
