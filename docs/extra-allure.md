@@ -69,8 +69,9 @@ Em **Settings → Pages → Build and deployment → Source**, escolha **GitHub 
 
 ## Resultado
 
-| Item                                           | Resultado                                                                                 |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `npm run allure:gerar` e `allure:abrir` locais | ✅ 01/12: relatório gerado com os 2 testes, funcionalidade, user story, severidade e tags |
-| Regressão manual publica no Pages              | ⏳                                                                                        |
-| Regressão `with-bugs` gera o artefato Allure   | ⏳                                                                                        |
+| Item                                           | Resultado                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run allure:gerar` e `allure:abrir` locais | ✅ 01/12: relatório gerado com os 2 testes, funcionalidade, user story, severidade e tags                                                                                                                                                                                                        |
+| Regressão manual publica no Pages              | ✅ 01/12, [execução 46768452338](https://github.com/brunoaurelio89/toolshop-automation-ai/actions/runs/46768452338): jobs `regressao` e `publicar` ok; relatório "Toolshop Automation AI – normal" no ar, com 2 testes (1 passou, 1 pulado: login válido no CI, Cloudflare)                      |
+| Regressão `with-bugs` gera o artefato Allure   | ✅ 01/12, [execução 46768653210](https://github.com/brunoaurelio89/toolshop-automation-ai/actions/runs/46768653210): `regressao` falhou como esperado (404 do `/auth/login`, ver E4), `publicar` **pulado**, artefato `allure-report-with-bugs` gerado; o Pages continuou com o relatório normal |
+| Pull Request                                   | [#24](https://github.com/brunoaurelio89/toolshop-automation-ai/pull/24)                                                                                                                                                                                                                          |
