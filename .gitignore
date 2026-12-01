@@ -10,3 +10,7 @@ node_modules/
 
 # Variáveis locais (credenciais). O .env.example vai para o repositório.
 .env
+
+# Allure (dados brutos e relatório gerado)
+/allure-results/
+/allure-report/
