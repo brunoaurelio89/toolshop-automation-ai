@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { environment } from './src/config/env';
+import { environment, environmentName } from './src/config/env';
 
 /**
  * Ambiente escolhido por TEST_ENV (normal | with-bugs), ver src/config/env.ts.
@@ -11,7 +11,22 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: 2, // site público e compartilhado: pouco paralelismo
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    // Allure 3: dados brutos em allure-results; o relatório é gerado com `npm run allure:gerar`
+    [
+      'allure-playwright',
+      {
+        resultsDir: 'allure-results',
+        environmentInfo: {
+          Ambiente: environmentName,
+          UI: environment.uiURL,
+          API: environment.apiURL,
+        },
+      },
+    ],
+  ],
   use: {
     baseURL: environment.uiURL,
     testIdAttribute: 'data-test', // o Toolshop usa data-test (E0, seção 3)

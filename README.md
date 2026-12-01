@@ -24,7 +24,7 @@ O foco é o **domínio de pagamento**: carrinho, checkout e as 5 formas de pagam
 | E3    | [Instalação do Playwright e primeiro teste](docs/e3-setup-playwright.md) | ✅     |
 | E4    | [CI/CD com GitHub Actions](docs/e4-ci-cd.md)                             | ✅     |
 | E5    | [Cenários de teste com IA](docs/e5-casos-de-teste.md)                    | ✅     |
-| Extra | Relatório Allure no CI (depois da E5)                                    | ⏳     |
+| Extra | [Relatório Allure no CI](docs/extra-allure.md)                           | ⏳     |
 | E6    | Plano de testes                                                          | ⏳     |
 | E7    | Automação: login, catálogo, carrinho e checkout                          | ⏳     |
 | E8    | Execução: versão normal x versão com bugs                                | ⏳     |
@@ -153,15 +153,21 @@ O `.env` não vai para o repositório. Sem as credenciais, o teste de login vál
 
 ### Comandos
 
-| Comando              | O que faz                                     |
-| -------------------- | --------------------------------------------- |
-| `npm test`           | Roda todos os testes no ambiente normal       |
-| `npm run test:smoke` | Roda só os testes críticos (`@smoke`)         |
-| `npm run test:bugs`  | Roda a suíte na versão com bugs do Toolshop   |
-| `npm run report`     | Abre o relatório HTML da última execução      |
-| `npm run lint`       | Verifica o padrão do código e as regras da E2 |
+| Comando                | O que faz                                     |
+| ---------------------- | --------------------------------------------- |
+| `npm test`             | Roda todos os testes no ambiente normal       |
+| `npm run test:smoke`   | Roda só os testes críticos (`@smoke`)         |
+| `npm run test:bugs`    | Roda a suíte na versão com bugs do Toolshop   |
+| `npm run report`       | Abre o relatório HTML da última execução      |
+| `npm run allure:gerar` | Gera o relatório Allure da última execução    |
+| `npm run allure:abrir` | Abre o relatório Allure no navegador          |
+| `npm run lint`         | Verifica o padrão do código e as regras da E2 |
 
 Para acompanhar os testes visualmente: `npx playwright test --ui`
+
+### Relatório Allure
+
+A última regressão do ambiente normal fica publicada em <https://brunoaurelio89.github.io/toolshop-automation-ai/>, com os testes agrupados por funcionalidade e severidade. Detalhes em [docs/extra-allure.md](docs/extra-allure.md).
 
 ## Autor
 
