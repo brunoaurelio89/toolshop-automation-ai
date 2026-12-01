@@ -48,3 +48,44 @@ jobs:
           name: playwright-report-${{ env.TEST_ENV }}
           path: playwright-report/
           retention-days: 14
+
+      # Allure 3: gera o relatório nos dois ambientes (o nome mostra o TEST_ENV, ver allurerc.mjs)
+      - name: Gerar relatório Allure
+        if: ${{ !cancelled() }}
+        run: npm run allure:gerar
+
+      - name: Guardar relatório Allure
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-report-${{ env.TEST_ENV }}
+          path: allure-report/
+          retention-days: 14
+
+      # Só o ambiente normal vai para o GitHub Pages; a with-bugs fica como artefato (E8)
+      - name: Preparar publicação no Pages
+        if: ${{ !cancelled() && env.TEST_ENV == 'normal' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: allure-report/
+
+  publicar:
+    name: publicar
+    needs: regressao
+    if: ${{ !cancelled() && (inputs.ambiente || 'normal') == 'normal' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # permissões só deste job: publicar no Pages (o resto do workflow só lê o código)
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publicar no GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5
