@@ -209,23 +209,67 @@ Os 3 valores são aplicados nos limites de risco alto (pagamento, quantidade e t
 
 As B-14, B-16, B-30 e B-31 são novas: vieram da spec v5, no passo 6.
 
-### Tabela de decisão – liberação do pagamento (RN17)
+### Tabelas de decisão
 
-| Condição / Ação               | R1  | R2                   | R3             | R4             |
-| ----------------------------- | --- | -------------------- | -------------- | -------------- |
-| C1 Método selecionado         | N   | S (Cash on Delivery) | S (com campos) | S (com campos) |
-| C2 Campos do método válidos   | –   | – (não tem campos)   | N              | S              |
-| A1 "Check payment" habilitado | N   | S                    | N              | S              |
-| A2 "Payment was successful"   | N   | S                    | N              | S              |
+Revisadas no passo 8 com o CTFL 4.2.3. Condições e ações são as linhas; **cada coluna (regra) é um caso de teste**. As tabelas partem da forma **completa** (todas as combinações). Uma coluna só é colapsada (`–`, "tanto faz") ou removida (inviável) quando a justificativa está escrita abaixo da tabela.
 
-### Tabela de decisão – total do carrinho (RN13)
+#### DT-1 – Liberação do pagamento por forma (RN17 a RN25)
 
-| Condição / Ação                 | R1  | R2  | R3  |
-| ------------------------------- | --- | --- | --- |
-| C1 Itens distintos              | 1   | 1   | 2   |
-| C2 Quantidade de algum item > 1 | N   | S   | N   |
-| A1 Linha = qtd × unitário       | S   | S   | S   |
-| A2 Total = soma das linhas      | S   | S   | S   |
+C1 tem valores múltiplos (tabela de entrada estendida): a forma de pagamento escolhida.
+
+| Condição / Ação               | R1      | R2               | R3            | R4                                | R5          | R6          | R7                | R8                | R9        | R10                  |
+| ----------------------------- | ------- | ---------------- | ------------- | --------------------------------- | ----------- | ----------- | ----------------- | ----------------- | --------- | -------------------- |
+| C1 Forma de pagamento         | nenhuma | Cash on Delivery | Bank Transfer | Bank Transfer                     | Credit Card | Credit Card | Buy Now Pay Later | Buy Now Pay Later | Gift Card | Gift Card            |
+| C2 Campos da forma válidos    | –       | –                | S             | N                                 | S           | N           | S                 | N                 | S         | N                    |
+| A1 "Check payment" habilitado | N       | S                | S             | N                                 | S           | N           | S                 | N                 | S         | N                    |
+| A2 "Payment was successful"   | N       | S                | S             | N                                 | S           | N           | S                 | N                 | S         | N                    |
+| Casos                         | CT-39   | CT-56            | CT-53         | CT-54, CT-55, CT-69, CT-72, CT-73 | CT-40       | ver DT-3    | CT-57             | CT-58             | CT-59     | CT-60 a CT-63, CT-79 |
+
+- **R1 colapsada:** sem forma escolhida, não há campos para avaliar. As 2 combinações de C2 viram uma coluna.
+- **R2 colapsada:** Cash on Delivery não tem campos (RN19). As 2 combinações de C2 viram uma coluna.
+- Forma completa: 6 × 2 = 12 colunas; 2 colapsadas, **10 colunas para testar**.
+- **A1 com campo inválido** ("N" em R4, R6, R8, R10) é o que a RN17 implica para cada forma, mas a regra geral ainda está em aberto (RE-09). A troca de forma de pagamento com campos vazios (RE-10 / SC-08) é uma sequência de eventos e fica na transição de estado (passo 9).
+
+#### DT-2 – Total do carrinho (RN13, RN29 e spec "Combination Discount")
+
+| Condição / Ação                         | R1    | R2           | R3    | R4    | R5             | R6             |
+| --------------------------------------- | ----- | ------------ | ----- | ----- | -------------- | -------------- |
+| C1 Produtos distintos                   | 1     | 1            | 2+    | 2+    | 2+             | 2+             |
+| C2 Algum item com quantidade > 1        | N     | S            | N     | S     | N              | S              |
+| C3 Tem item de aluguel **e** item comum | N     | N            | N     | N     | S              | S              |
+| A1 Linha = quantidade × preço unitário  | S     | S            | S     | S     | S              | S              |
+| A2 Subtotal = soma das linhas           | S     | S            | S     | S     | S              | S              |
+| A3 Desconto de 15% no subtotal          | N     | N            | N     | N     | S (`@spec-v5`) | S (`@spec-v5`) |
+| Casos                                   | CT-26 | CT-27, CT-29 | CT-28 | CT-91 | CT-92          | CT-93          |
+
+- Forma completa: 2 × 2 × 2 = 8 colunas. **2 inviáveis:** C1 = 1 com C3 = S, porque ter aluguel **e** item comum exige pelo menos 2 produtos. **6 colunas para testar.**
+- A remoção do aluguel ou do item comum (o desconto sai) é a mesma tabela depois de um evento: CT-94.
+- O desconto por localização (spec "Geo-Location Discount") está **fora do escopo** da E5 (decisão de 28/11) e não entra como condição.
+
+#### DT-3 – Campos do cartão de crédito (RN20, RN21, RN22 e RN28)
+
+| Condição / Ação        | R1    | R2                            | R3                                 | R4                           | R5                 |
+| ---------------------- | ----- | ----------------------------- | ---------------------------------- | ---------------------------- | ------------------ |
+| C1 Número válido       | S     | N                             | –                                  | –                            | –                  |
+| C2 Validade válida     | S     | –                             | N                                  | –                            | –                  |
+| C3 CVV válido          | S     | –                             | –                                  | N                            | –                  |
+| C4 Titular válido      | S     | –                             | –                                  | –                            | N                  |
+| A1 Mensagem do campo   | —     | "Invalid card number format." | formato ou "must be in the future" | "CVV must be 3 or 4 digits." | **nenhuma** (RN28) |
+| A2 Pagamento concluído | S     | N                             | N                                  | N                            | N                  |
+| Casos                  | CT-40 | CT-41, CT-42                  | CT-43, CT-44                       | CT-47, CT-49, CT-51          | CT-50, CT-70       |
+
+- Forma completa: 2⁴ = 16 colunas. A ação A2 só é "S" quando **todos** os campos são válidos: qualquer campo inválido já impede o pagamento. Por isso as 15 colunas com algum "N" colapsam em **4**, uma por campo inválido (o `–` vale "tanto faz", já que o resultado não muda). **5 colunas para testar.**
+- O titular é o único campo inválido sem mensagem (RN28 e RE-07).
+
+**O que mudou na revisão** (as tabelas da RN17 e da RN13 vieram do PR #6, gerado por IA):
+
+| Tabela | Problema                                                                                                | Correção                                                      | Código |
+| ------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------ |
+| RN17   | As colunas R1 e R2 usavam `–` sem dizer por quê                                                         | Colapso justificado abaixo da DT-1                            | OUT    |
+| RN17   | "S (com campos)" juntava 4 formas de pagamento diferentes em duas colunas                               | Entrada estendida: uma coluna válida e uma inválida por forma | PAR    |
+| RN13   | Faltava a combinação "2+ produtos e quantidade > 1" (só existia como alteração no CT-29, com 1 produto) | Coluna R4 e CT-91                                             | OUT    |
+
+A condição C3 da DT-2 (desconto de 15%) e a DT-3 são novas: vieram da spec v5 (passo 6) e da RN28.
 
 ### Transição de estado – checkout (RN14)
 
@@ -255,7 +299,7 @@ Estados: S0 Cart · S1 Sign in · S2 Billing · S3 Payment · S4 Pagamento valid
 | ------------------- | ---------------------------------------------------------------------------- | ------------------------------------ |
 | EP                  | 24 elementos (P-01 a P-23, com P-06a e P-06b), partições válidas e inválidas | 23 de 24 elementos (P-16 no passo 7) |
 | BVA                 | 50 valores (42 de 2 valores + 8 de 3 valores), em 13 regras                  | 100% com caso (revisado no passo 7)  |
-| Tabela de decisão   | 7 colunas viáveis                                                            | 100%                                 |
+| Tabela de decisão   | 21 colunas em 3 tabelas (DT-1: 10, DT-2: 6, DT-3: 5)                         | 100% com caso (revisado no passo 8)  |
 | Transição de estado | 6 válidas + 4 inválidas                                                      | 100%                                 |
 
 ## 3. Casos de teste
@@ -417,6 +461,15 @@ Casos dos valores-limite que não tinham cobertura. `@spec-v5` = resultado esper
 | CT-88 | BVA (B-14 = 256 e 257)     | Neg  | 4   | PC-1 em `/auth/register`. **Variações a–b:** e-mail com 256 e com 257 caracteres                              | 1. Preencher válido. 2. Clicar Register.                          | 2. 256: aceito; 257: "Email format is invalid" (`@spec-v5`).                                                       |
 | CT-89 | BVA (B-30)                 | Neg  | 3   | PC-2 no passo Billing. **Variações a–h:** rua 70 e 71, cidade 40 e 41, estado 40 e 41, CEP 10 e 11 caracteres | 1. Preencher o campo da variação e os outros válidos.             | 1. No limite: `proceed-3` habilitado; limite + 1: campo inválido e `proceed-3` desabilitado (`@spec-v5`; SC-07).   |
 | CT-90 | BVA (B-31 = 1 e 10)        | Pos  | 4   | PC-1 na página de um equipamento de Rentals. **Variações a–b:** 1 hora e 10 horas                             | 1. Mover o slider até a duração.                                  | 1. Total = horas × preço por hora (`@spec-v5`).                                                                    |
+
+### Casos novos do passo 8 – tabela de decisão
+
+| ID    | Técnica (item) | Tipo | P   | Pré-condição / Dados                                                   | Ação                                 | Resultado esperado                                                                                         |
+| ----- | -------------- | ---- | --- | ---------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| CT-91 | DT-2 (R4)      | Pos  | 1   | Carrinho com Combination Pliers ($14.15) qtd 2 e Pliers ($12.01) qtd 1 | 1. Abrir `/checkout`.                | 1. Linhas $28.30 e $12.01; total $40.31; sem desconto.                                                     |
+| CT-92 | DT-2 (R5)      | Pos  | 1   | Carrinho com 1 equipamento de aluguel (1 hora) e 1 Combination Pliers  | 1. Abrir `/checkout`.                | 1. Subtotal = soma das linhas; desconto de 15% sobre o subtotal; total = subtotal − desconto (`@spec-v5`). |
+| CT-93 | DT-2 (R6)      | Pos  | 2   | Como no CT-92, com Combination Pliers qtd 2                            | 1. Abrir `/checkout`.                | 1. Mesmo cálculo do CT-92, com a linha do alicate = 2 × $14.15 (`@spec-v5`).                               |
+| CT-94 | DT-2 (R5 → R1) | Alt  | 2   | Carrinho do CT-92                                                      | 1. Excluir o equipamento de aluguel. | 1. O desconto de 15% sai; total = subtotal (`@spec-v5`).                                                   |
 
 ## 4. Resumo de cobertura
 
