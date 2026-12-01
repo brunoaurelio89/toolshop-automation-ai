@@ -79,8 +79,8 @@ Todas as RN01–RN29 aparecem em pelo menos uma história. A RN25 aparece em dua
 | Senha vazia                            | "Password is required"                                                                                 | RN01 | CT-03 |
 | E-mail cadastrado + senha errada       | "Invalid email or password"                                                                            | RN02 | CT-04 |
 | E-mail não cadastrado                  | "Invalid email or password" (a mesma mensagem)                                                         | RN02 | CT-05 |
-| Senhas erradas seguidas na mesma conta | "Account locked, too many failed attempts. Please contact the administrator." (tentativa exata: RE-02) | RN27 | novo  |
-| Conta bloqueada + senha certa          | Continua bloqueada                                                                                     | RN27 | novo  |
+| Senhas erradas seguidas na mesma conta | "Account locked, too many failed attempts. Please contact the administrator." (tentativa exata: RE-02) | RN27 | CT-97 |
+| Conta bloqueada + senha certa          | Continua bloqueada                                                                                     | RN27 | CT-99 |
 
 ```gherkin
 # language: pt
@@ -200,14 +200,14 @@ Funcionalidade: Criar uma conta
 
 **Critérios de aceite** (todos `@spec-v5` e `@conta-descartavel`):
 
-| Condição                                             | Resultado esperado                                                 | Spec v5             | CT   |
-| ---------------------------------------------------- | ------------------------------------------------------------------ | ------------------- | ---- |
-| Senha atual correta + nova senha válida e confirmada | Mensagem de sucesso; a conta é deslogada depois de 5 segundos      | Change Password AC6 | novo |
-| Nova senha diferente da confirmação                  | "Passwords do not match."                                          | Change Password AC3 | novo |
-| Senha atual errada                                   | "Your current password does not matches with the password."        | Change Password AC4 | novo |
-| Nova senha igual à atual                             | "New Password cannot be same as your current password."            | Change Password AC5 | novo |
-| Recuperação com e-mail cadastrado                    | Senha nova enviada por e-mail; mensagem de confirmação some em 3 s | Forgot Password AC3 | novo |
-| Recuperação com e-mail não cadastrado                | Mensagem de erro (texto a observar)                                | Forgot Password AC4 | novo |
+| Condição                                             | Resultado esperado                                                 | Spec v5             | CT     |
+| ---------------------------------------------------- | ------------------------------------------------------------------ | ------------------- | ------ |
+| Senha atual correta + nova senha válida e confirmada | Mensagem de sucesso; a conta é deslogada depois de 5 segundos      | Change Password AC6 | CT-117 |
+| Nova senha diferente da confirmação                  | "Passwords do not match."                                          | Change Password AC3 | CT-118 |
+| Senha atual errada                                   | "Your current password does not matches with the password."        | Change Password AC4 | CT-119 |
+| Nova senha igual à atual                             | "New Password cannot be same as your current password."            | Change Password AC5 | CT-120 |
+| Recuperação com e-mail cadastrado                    | Senha nova enviada por e-mail; mensagem de confirmação some em 3 s | Forgot Password AC3 | CT-121 |
+| Recuperação com e-mail não cadastrado                | Mensagem de erro (texto a observar)                                | Forgot Password AC4 | CT-108 |
 
 ```gherkin
 # language: pt
@@ -312,13 +312,13 @@ Funcionalidade: Falar com a loja
 
 **Critérios de aceite:**
 
-| Condição                                 | Resultado esperado                                                     | RN          | CT    |
-| ---------------------------------------- | ---------------------------------------------------------------------- | ----------- | ----- |
-| Busca com resultado (ex.: `plier`)       | Só produtos com o termo no nome (sem fixar a quantidade: a massa muda) | RN26 (hip.) | CT-65 |
-| Busca sem resultado (ex.: `zzzzz`)       | "0 products found for 'zzzzz'" e "There are no products found."        | RN26        | CT-66 |
-| Ordenação por nome, preço ou CO₂         | Lista na ordem escolhida (`@a-observar`)                               | —           | novo  |
-| Filtro de preço, categoria, marca ou eco | Só produtos que atendem ao filtro (`@a-observar`)                      | —           | novo  |
-| Navegar entre páginas                    | No máximo 9 produtos por página, sem repetir produtos (`@a-observar`)  | —           | novo  |
+| Condição                                 | Resultado esperado                                                     | RN          | CT             |
+| ---------------------------------------- | ---------------------------------------------------------------------- | ----------- | -------------- |
+| Busca com resultado (ex.: `plier`)       | Só produtos com o termo no nome (sem fixar a quantidade: a massa muda) | RN26 (hip.) | CT-65          |
+| Busca sem resultado (ex.: `zzzzz`)       | "0 products found for 'zzzzz'" e "There are no products found."        | RN26        | CT-66          |
+| Ordenação por nome, preço ou CO₂         | Lista na ordem escolhida (`@a-observar`)                               | —           | CT-110         |
+| Filtro de preço, categoria, marca ou eco | Só produtos que atendem ao filtro (`@a-observar`)                      | —           | CT-111, CT-112 |
+| Navegar entre páginas                    | No máximo 9 produtos por página, sem repetir produtos (`@a-observar`)  | —           | CT-113         |
 
 ```gherkin
 # language: pt
@@ -437,15 +437,15 @@ Funcionalidade: Ver um produto e favoritar
 
 **Critérios de aceite:**
 
-| Condição                                            | Resultado esperado                                       | RN   | CT    |
-| --------------------------------------------------- | -------------------------------------------------------- | ---- | ----- |
-| Adicionar Combination Pliers ($14.15), quantidade 1 | "Product added to shopping cart."; linha e total $14.15  | RN12 | CT-26 |
-| O mesmo produto com quantidade 2                    | Linha e total $28.30                                     | RN13 | CT-27 |
-| Combination Pliers ($14.15) + Pliers ($12.01)       | Linhas $14.15 e $12.01; total $26.16                     | RN13 | CT-28 |
-| Alterar a quantidade no carrinho para 3             | Linha e total recalculados para $42.45                   | RN13 | CT-29 |
-| Quantidade 0 ou negativa no carrinho                | Volta para 1                                             | RN29 | CT-25 |
-| Quantidade acima de 99 no carrinho                  | Vira 99, com "You can order at most 99 of this product." | RN29 | novo  |
-| Valor do badge com 2 produtos (qtd 3 + 1)           | `@a-observar` (RE-17)                                    | RN12 | novo  |
+| Condição                                            | Resultado esperado                                       | RN   | CT     |
+| --------------------------------------------------- | -------------------------------------------------------- | ---- | ------ |
+| Adicionar Combination Pliers ($14.15), quantidade 1 | "Product added to shopping cart."; linha e total $14.15  | RN12 | CT-26  |
+| O mesmo produto com quantidade 2                    | Linha e total $28.30                                     | RN13 | CT-27  |
+| Combination Pliers ($14.15) + Pliers ($12.01)       | Linhas $14.15 e $12.01; total $26.16                     | RN13 | CT-28  |
+| Alterar a quantidade no carrinho para 3             | Linha e total recalculados para $42.45                   | RN13 | CT-29  |
+| Quantidade 0 ou negativa no carrinho                | Volta para 1                                             | RN29 | CT-25  |
+| Quantidade acima de 99 no carrinho                  | Vira 99, com "You can order at most 99 of this product." | RN29 | CT-85  |
+| Valor do badge com 2 produtos (qtd 3 + 1)           | `@a-observar` (RE-17)                                    | RN12 | CT-106 |
 
 > Os preços vêm da massa pública observada na E0. Na automação, comparar o total com a soma das linhas, e não com valores fixos.
 
@@ -662,7 +662,7 @@ Funcionalidade: Pagar sem cartão
 | Validade no mês anterior                                    | "Expiration date must be in the future."       | RN21 | CT-44    |
 | CVV com 2 ou 5 dígitos                                      | "CVV must be 3 or 4 digits."                   | RN22 | CT-47/49 |
 | Titular `Jo1`                                               | "Check payment" desabilitado, **sem mensagem** | RN28 | CT-50    |
-| Titular com acento (`João Silva`)                           | "Check payment" desabilitado, **sem mensagem** | RN28 | novo     |
+| Titular com acento (`João Silva`)                           | "Check payment" desabilitado, **sem mensagem** | RN28 | CT-70    |
 
 ```gherkin
 # language: pt
@@ -720,13 +720,13 @@ Funcionalidade: Pagar com cartão de crédito
 
 **Critérios de aceite** (todos `@spec-v5`):
 
-| Condição                               | Resultado esperado                                                                          | Spec v5          | CT   |
-| -------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------- | ---- |
-| Abrir My invoices                      | Tabela paginada: número, rua de cobrança, data, total e link de detalhes                    | Invoices AC1     | novo |
-| Abrir a fatura de um pedido            | Número, data, total, endereço, forma de pagamento e linhas (quantidade, nome, preço, total) | Invoices AC2     | novo |
-| Fatura de outro cliente ou inexistente | Mensagem "not found"                                                                        | Invoices AC3     | novo |
-| Fatura com desconto                    | Subtotal, percentual e valor do desconto e total final                                      | Invoices AC4     | novo |
-| Fatura aberta                          | Botão "Download PDF" (desabilitado enquanto o PDF é gerado)                                 | Invoices AC6–AC7 | novo |
+| Condição                               | Resultado esperado                                                                          | Spec v5          | CT     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------- | ------ |
+| Abrir My invoices                      | Tabela paginada: número, rua de cobrança, data, total e link de detalhes                    | Invoices AC1     | CT-114 |
+| Abrir a fatura de um pedido            | Número, data, total, endereço, forma de pagamento e linhas (quantidade, nome, preço, total) | Invoices AC2     | CT-115 |
+| Fatura de outro cliente ou inexistente | Mensagem "not found"                                                                        | Invoices AC3     | CT-109 |
+| Fatura com desconto                    | Subtotal, percentual e valor do desconto e total final                                      | Invoices AC4     | CT-116 |
+| Fatura aberta                          | Botão "Download PDF" (desabilitado enquanto o PDF é gerado)                                 | Invoices AC6–AC7 | CT-115 |
 
 ```gherkin
 # language: pt
@@ -768,12 +768,12 @@ Funcionalidade: Consultar as faturas
 
 **Critérios de aceite** (todos `@spec-v5`):
 
-| Condição                | Resultado esperado                                  | Spec v5       | CT   |
-| ----------------------- | --------------------------------------------------- | ------------- | ---- |
-| Abrir Rentals           | Lista de equipamentos com imagem, nome e descrição  | Rentals AC1–2 | novo |
-| Abrir um equipamento    | Slider de duração de 1 a 10 horas, sem botões + e − | Rentals AC3   | novo |
-| Escolher a duração      | Total = horas × preço por hora                      | Rentals AC3   | novo |
-| Equipamento no carrinho | Marcado com "This is a rental item"                 | Rentals AC4   | novo |
+| Condição                | Resultado esperado                                  | Spec v5       | CT     |
+| ----------------------- | --------------------------------------------------- | ------------- | ------ |
+| Abrir Rentals           | Lista de equipamentos com imagem, nome e descrição  | Rentals AC1–2 | CT-122 |
+| Abrir um equipamento    | Slider de duração de 1 a 10 horas, sem botões + e − | Rentals AC3   | CT-90  |
+| Escolher a duração      | Total = horas × preço por hora                      | Rentals AC3   | CT-90  |
+| Equipamento no carrinho | Marcado com "This is a rental item"                 | Rentals AC4   | CT-123 |
 
 ```gherkin
 # language: pt
@@ -848,16 +848,16 @@ A spec também descreve funções que não estão nas nossas histórias e ficam 
 
 ## Resumo dos critérios de aceite
 
-| Item                                            | Quantidade              |
-| ----------------------------------------------- | ----------------------- |
-| Linhas de regra (tabelas)                       | 79                      |
-| Linhas ligadas a casos que já existem (CT)      | 56                      |
-| Linhas sem caso ("novo")                        | 23                      |
-| Cenários Gherkin (12 funcionalidades)           | 47                      |
-| Histórias com critérios só da spec (`@spec-v5`) | 3 (US-03, US-11, US-12) |
-| Critérios da spec a acrescentar (passos 6 a 9)  | 18                      |
+| Item                                            | Quantidade                                  |
+| ----------------------------------------------- | ------------------------------------------- |
+| Linhas de regra (tabelas)                       | 79                                          |
+| Linhas ligadas a casos (CT)                     | 79 (as 23 "novo" ganharam caso no passo 16) |
+| Linhas sem caso                                 | 0                                           |
+| Cenários Gherkin (12 funcionalidades)           | 47                                          |
+| Histórias com critérios só da spec (`@spec-v5`) | 3 (US-03, US-11, US-12)                     |
+| Critérios da spec a acrescentar (passos 6 a 9)  | 18                                          |
 
-As linhas "novo" e os critérios da spec viram casos de teste nos passos 6 a 9. Os critérios `@spec-v5` e `@a-observar` precisam ser confirmados no site (passo 14) antes de virarem oráculo da automação.
+As linhas que estavam "novo" viraram casos nos passos 6 a 16 (até o CT-123). Os critérios `@spec-v5` e `@a-observar` precisam ser confirmados no site (passo 14) antes de virarem oráculo da automação.
 
 ## Comparação com a IA (passo 5)
 

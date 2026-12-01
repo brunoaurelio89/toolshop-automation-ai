@@ -733,40 +733,75 @@ Casos dos valores-limite que não tinham cobertura. `@spec-v5` = resultado esper
 | CT-108 | Suposição de erro (A-12) | Risco | 1   | E-mail **não cadastrado**                                                            | 1. Errar a senha 4 vezes seguidas com esse e-mail. 2. Pedir "Forgot password" com ele.         | 1. Só "Invalid email or password" (sem bloqueio). 2. Erro (spec AC4). Registrar a enumeração como achado de segurança (RE-01). |
 | CT-109 | Suposição de erro (A-13) | Risco | 1   | PC-2 e o número de uma fatura de outra conta                                         | 1. Abrir o endereço de detalhe dessa fatura.                                                   | 1. Mensagem de "not found"; nenhum dado da outra conta (spec "Invoices" AC3).                                                  |
 
-## 4. Resumo de cobertura
+### Casos novos do passo 16 – lacunas da rastreabilidade
 
-| RN   | Casos                                    | Pos | Neg | Risco |
-| ---- | ---------------------------------------- | --- | --- | ----- |
-| RN01 | CT-01 a CT-03                            | 1   | 2   | 0     |
-| RN02 | CT-04, CT-05                             | 0   | 2   | 0     |
-| RN03 | CT-06, CT-07a–l, CT-13                   | 1   | 12  | 1     |
-| RN04 | CT-06, CT-08                             | 1   | 1   | 0     |
-| RN05 | CT-09                                    | 0   | 1   | 0     |
-| RN06 | CT-10 a CT-12                            | 1   | 2   | 0     |
-| RN07 | CT-14, CT-15a–e                          | 1   | 5   | 0     |
-| RN08 | CT-14, CT-16, CT-17                      | 1   | 1   | 1     |
-| RN09 | CT-18 a CT-21                            | 1   | 3   | 0     |
-| RN10 | CT-22                                    | 0   | 1   | 0     |
-| RN11 | CT-23, CT-24                             | 1   | 1   | 0     |
-| RN12 | CT-26                                    | 1   | 0   | 0     |
-| RN13 | CT-25 a CT-29                            | 4   | 0   | 1     |
-| RN14 | CT-30 a CT-32, CT-38                     | 2   | 1   | 1     |
-| RN15 | CT-35 a CT-37                            | 1   | 4   | 0     |
-| RN16 | CT-33a–f, CT-34                          | 1   | 6   | 0     |
-| RN17 | CT-39, CT-51, CT-52                      | 0   | 2   | 1     |
-| RN18 | CT-53 a CT-55                            | 1   | 4   | 0     |
-| RN19 | CT-56                                    | 1   | 0   | 0     |
-| RN20 | CT-40 a CT-42                            | 1   | 1   | 1     |
-| RN21 | CT-43 a CT-46                            | 1   | 2   | 1     |
-| RN22 | CT-47 a CT-49                            | 1   | 2   | 0     |
-| RN23 | CT-57a–d, CT-58                          | 4   | 1   | 0     |
-| RN24 | CT-59 a CT-63                            | 1   | 4   | 0     |
-| RN25 | CT-40, CT-53, CT-56, CT-57, CT-59, CT-64 | 5   | 0   | 1     |
-| RN26 | CT-65 a CT-67                            | 1   | 1   | 1     |
+Casos para os critérios de aceite das user stories que ainda não tinham caso. `@spec-v5` = resultado esperado tirado da spec, ainda não observado no site.
 
-**Total (PR #6, 22/11):** 67 casos-base (CT-01 a CT-67), 94 execuções contando as variações. Toda RN tem pelo menos um caso, e toda RN com regra de rejeição tem caso negativo.
+| ID     | Técnica (item)             | Tipo | P   | Pré-condição / Dados                                                                                                                       | Ação                                                                            | Resultado esperado                                                                                        |
+| ------ | -------------------------- | ---- | --- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| CT-110 | EP (ordenação)             | Pos  | 3   | PC-1 em `/`. **Variações a–f:** Name (A - Z), Name (Z - A), Price (High - Low), Price (Low - High), CO₂ Rating (A - E), CO₂ Rating (E - A) | 1. Escolher a ordenação.                                                        | 1. Os produtos da página aparecem na ordem escolhida (rótulos observados em 28/11).                       |
+| CT-111 | EP (filtro de preço)       | Pos  | 3   | PC-1 em `/`; slider com faixa padrão $1 a $100 e máximo $200 (spec)                                                                        | 1. Mover o limite superior para baixo.                                          | 1. Todos os produtos listados têm preço dentro da faixa (`@spec-v5`).                                     |
+| CT-112 | EP (filtro de categoria)   | Pos  | 3   | PC-1 em `/`, uma categoria pai com filhas                                                                                                  | 1. Marcar a categoria pai. 2. Desmarcar todas as filhas.                        | 1. As filhas são marcadas e só aparecem produtos delas. 2. A pai é desmarcada (`@spec-v5`).               |
+| CT-113 | EP (paginação)             | Pos  | 3   | PC-1 em `/`                                                                                                                                | 1. Ir da página 1 para a 2.                                                     | 1. No máximo 9 produtos por página; nenhum produto da página 1 se repete na 2.                            |
+| CT-114 | EP (lista de faturas)      | Pos  | 2   | PC-2 com um pedido concluído e o número da fatura anotado                                                                                  | 1. Abrir My invoices.                                                           | 1. A fatura aparece com número, rua de cobrança, data e total (`@spec-v5`).                               |
+| CT-115 | EP (detalhe da fatura)     | Pos  | 1   | Como no CT-114                                                                                                                             | 1. Abrir o detalhe da fatura.                                                   | 1. Itens, quantidades, preços e total iguais aos do carrinho pago; botão "Download PDF" (`@spec-v5`; R2). |
+| CT-116 | DT-2 (R5, na fatura)       | Pos  | 1   | Pedido concluído com item de aluguel e item comum (como no CT-92)                                                                          | 1. Abrir o detalhe da fatura.                                                   | 1. Subtotal, 15% de desconto, valor do desconto e total final (`@spec-v5`; R2).                           |
+| CT-117 | EP (troca de senha válida) | Pos  | 4   | **Conta descartável** logada, na página de perfil                                                                                          | 1. Informar a senha atual, uma nova válida e a mesma confirmação. 2. Confirmar. | 2. Mensagem de sucesso e logout depois de 5 s; login funciona com a nova senha (`@spec-v5`).              |
+| CT-118 | EP (confirmação diferente) | Neg  | 4   | Como no CT-117                                                                                                                             | 1. Informar nova senha e confirmação diferentes.                                | 1. "Passwords do not match." (`@spec-v5`)                                                                 |
+| CT-119 | EP (senha atual errada)    | Neg  | 4   | Como no CT-117                                                                                                                             | 1. Informar a senha atual errada e uma nova válida. 2. Confirmar.               | 2. "Your current password does not matches with the password." (`@spec-v5`)                               |
+| CT-120 | EP (nova igual à atual)    | Neg  | 4   | Como no CT-117                                                                                                                             | 1. Informar a nova senha igual à atual. 2. Confirmar.                           | 2. "New Password cannot be same as your current password." (`@spec-v5`)                                   |
+| CT-121 | EP (recuperação)           | Pos  | 4   | **Conta descartável** (a recuperação troca a senha dela)                                                                                   | 1. Em "Forgot password", informar o e-mail da conta. 2. Enviar.                 | 2. Mensagem de confirmação, que some em 3 s (`@spec-v5`). Nunca com a conta do `.env` nem a dos secrets.  |
+| CT-122 | EP (lista de aluguéis)     | Pos  | 4   | PC-1 em `/rentals`                                                                                                                         | 1. Abrir a página.                                                              | 1. Equipamentos com imagem, nome e descrição (`@spec-v5`).                                                |
+| CT-123 | EP (aluguel no carrinho)   | Pos  | 4   | Carrinho com um equipamento de aluguel                                                                                                     | 1. Abrir `/checkout`.                                                           | 1. O item aparece marcado com "This is a rental item" (`@spec-v5`).                                       |
 
-> Esta tabela é a do PR #6 e ainda não inclui as RN27–RN29 nem os casos CT-68 a CT-100. A atualização completa (matriz US → RN → CT) é o passo 16 da E5.
+## 4. Rastreabilidade e cobertura (passo 16)
+
+Pelo CTFL 1.4, a rastreabilidade liga a base de teste aos casos: mostra se cada requisito tem caso e permite avaliar o impacto de mudanças. Aqui a base são as **user stories** ([`e5-user-stories.md`](e5-user-stories.md)), as **regras observadas** (RN01–RN29) e a **spec v5**. A tabela antiga, do PR #6 (só RN01–RN26 e CT-01 a CT-67), foi substituída por esta matriz.
+
+### Matriz US → RN → CT
+
+| História                         | Regras (RN) e spec                                | Casos                                                              | Fase      |
+| -------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------ | --------- |
+| US-01 Entrar na conta            | RN01, RN02, RN27; spec User Login                 | CT-01 a CT-05, CT-97 a CT-99, CT-101, CT-108                       | E7a       |
+| US-02 Criar uma conta            | RN03 a RN06; spec Registration                    | CT-06 a CT-13, CT-68, CT-74, CT-80, CT-81, CT-88                   | Backlog   |
+| US-03 Trocar e recuperar a senha | spec Change/Forgot Password                       | CT-117 a CT-121, CT-108                                            | Backlog   |
+| US-04 Falar com a loja           | RN07, RN08; spec Contact Form                     | CT-14 a CT-17, CT-75 a CT-77, CT-82, CT-103                        | Backlog   |
+| US-05 Encontrar produtos         | RN26; spec Product Overview                       | CT-65 a CT-67, CT-86, CT-87, CT-110 a CT-113                       | E7a       |
+| US-06 Ver um produto e favoritar | RN09 a RN11; spec Product Detail                  | CT-18 a CT-24, CT-78, CT-83                                        | E7a       |
+| US-07 Montar o carrinho          | RN12, RN13, RN29; spec Cart, Combination Discount | CT-25 a CT-29, CT-84, CT-85, CT-91 a CT-94, CT-102, CT-106, CT-107 | E7b       |
+| US-08 Identificar-se e endereço  | RN14 a RN16; spec Sign In, Billing                | CT-30 a CT-38, CT-89, CT-95, CT-96, CT-104, CT-105                 | E7b       |
+| US-09 Pagar sem cartão           | RN17 a RN19, RN23 a RN25; spec Payment            | CT-39, CT-52 a CT-64, CT-69, CT-72, CT-73, CT-79                   | E7b       |
+| US-10 Pagar com cartão           | RN17, RN20 a RN22, RN25, RN28                     | CT-40 a CT-51, CT-70, CT-71, CT-100                                | E7b       |
+| US-11 Consultar as faturas       | spec Invoices                                     | CT-109, CT-114 a CT-116                                            | E7b (fim) |
+| US-12 Alugar um equipamento      | spec Rental Products                              | CT-90, CT-122, CT-123                                              | Backlog   |
+
+**Resultado:**
+
+- **Histórias:** as 12 têm casos.
+- **Regras:** as 29 (RN01–RN29) têm pelo menos um caso, e toda regra com rejeição tem caso negativo.
+- **Critérios de aceite:** as 23 linhas que estavam "novo" nas user stories agora apontam para um caso.
+- **Total:** 123 casos (CT-01 a CT-123).
+
+### Cobertura por técnica
+
+| Técnica                  | Itens de cobertura                                         | Cobertura                                                            |
+| ------------------------ | ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| Partição de equivalência | 25 elementos (P-01 a P-24, com P-06a e P-06b)              | 25 de 25                                                             |
+| Valor-limite             | 50 valores em 13 regras (42 de 2 valores + 8 de 3 valores) | 50 de 50                                                             |
+| Tabela de decisão        | 22 colunas em 3 tabelas                                    | 22 de 22                                                             |
+| Transição de estado      | ST-1 (7 estados), ST-2 (5), ST-3 (3)                       | Estados e transições válidas: 100%; checkout estrito: 12 de 34 (35%) |
+| Suposição de erro        | 13 ataques em 5 tipos                                      | Não mensurável (CTFL 4.4); todos com caso                            |
+| Checklist                | 10 itens × 6 formulários = 60 células                      | 28 com caso, 3 n/a, 29 para explorar                                 |
+| Exploratório             | 3 cartas                                                   | 1 sessão executada (S-1)                                             |
+
+### Por prioridade e tipo
+
+| Prioridade | Casos | Fase da automação                           |
+| ---------- | ----- | ------------------------------------------- |
+| P1         | 60    | E7a e E7b primeiro                          |
+| P2         | 28    | E7a e E7b, depois dos P1                    |
+| P3         | 21    | E7a (catálogo) e o que sobrar               |
+| P4         | 14    | Backlog (registro, senha, contato, Rentals) |
 
 ## 5. O que a IA errou (passos 6 a 11)
 
