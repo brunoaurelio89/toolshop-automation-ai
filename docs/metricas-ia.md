@@ -53,12 +53,12 @@ A soma de **Sem mudança + Corrigidos + Descartados** deve ser igual a **Gerados
 
 Preencher ao concluir cada etapa. **Aproveitamento** = Sem mudança ÷ Gerados.
 
-| Etapa                       | Ferramenta  | Gerados | Sem mudança | Corrigidos | Descartados | Aproveitamento | Erro mais comum |
-| --------------------------- | ----------- | ------- | ----------- | ---------- | ----------- | -------------- | --------------- |
-| E3 – Setup e smoke de login | Claude Code | 12      | 9           | 3          | 0           | 75%            | OUT             |
-| E5 – Cenários               |             |         |             |            |             |                |                 |
-| E7a – Login e catálogo      |             |         |             |            |             |                |                 |
-| E7b – Carrinho e checkout   |             |         |             |            |             |                |                 |
+| Etapa                       | Ferramenta                                                    | Gerados | Sem mudança | Corrigidos | Descartados | Aproveitamento | Erro mais comum               |
+| --------------------------- | ------------------------------------------------------------- | ------- | ----------- | ---------- | ----------- | -------------- | ----------------------------- |
+| E3 – Setup e smoke de login | Claude Code                                                   | 12      | 9           | 3          | 0           | 75%            | OUT                           |
+| E5 – Cenários               | Claude Code (sessão, skill `qa-test-designer` e 2 subagentes) | 137     | 72          | 19         | 46          | 53%            | OUT (11), seguido de PAR (10) |
+| E7a – Login e catálogo      |                                                               |         |             |            |             |                |                               |
+| E7b – Carrinho e checkout   |                                                               |         |             |            |             |                |                               |
 
 ## Bugs encontrados com ajuda da IA
 
