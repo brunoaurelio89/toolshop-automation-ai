@@ -148,6 +148,7 @@ Separador: `·` divide partições diferentes na mesma célula.
 | P-21  | Contato: anexo                     | sem anexo · `.txt` com 0 KB                                                    | outra extensão · `.txt` com conteúdo                                                            | spec         |
 | P-22  | Produto: favoritar                 | cliente logado, produto fora dos favoritos                                     | visitante · produto já nos favoritos                                                            | RN11, spec   |
 | P-23  | Gift Card: número e código         | só letras e dígitos                                                            | com símbolo                                                                                     | RN24         |
+| P-24  | Cartão: CVV                        | só dígitos                                                                     | com letra ou símbolo (passo 11)                                                                 | RN22         |
 
 **O que mudou na revisão** (a P-01 a P-16 vieram do PR #6, gerado por IA):
 
@@ -249,17 +250,20 @@ C1 tem valores múltiplos (tabela de entrada estendida): a forma de pagamento es
 
 #### DT-3 – Campos do cartão de crédito (RN20, RN21, RN22 e RN28)
 
-| Condição / Ação        | R1    | R2                            | R3                                 | R4                           | R5                 |
-| ---------------------- | ----- | ----------------------------- | ---------------------------------- | ---------------------------- | ------------------ |
-| C1 Número válido       | S     | N                             | –                                  | –                            | –                  |
-| C2 Validade válida     | S     | –                             | N                                  | –                            | –                  |
-| C3 CVV válido          | S     | –                             | –                                  | N                            | –                  |
-| C4 Titular válido      | S     | –                             | –                                  | –                            | N                  |
-| A1 Mensagem do campo   | —     | "Invalid card number format." | formato ou "must be in the future" | "CVV must be 3 or 4 digits." | **nenhuma** (RN28) |
-| A2 Pagamento concluído | S     | N                             | N                                  | N                            | N                  |
-| Casos                  | CT-40 | CT-41, CT-42                  | CT-43, CT-44                       | CT-47, CT-49, CT-51          | CT-50, CT-70       |
+| Condição / Ação                   | R1    | R2                            | R3                                  | R4                                       | R5                           | R6                 |
+| --------------------------------- | ----- | ----------------------------- | ----------------------------------- | ---------------------------------------- | ---------------------------- | ------------------ |
+| C1 Número válido                  | S     | N                             | –                                   | –                                        | –                            | –                  |
+| C2 Validade no formato MM/YYYY    | S     | –                             | N                                   | S                                        | –                            | –                  |
+| C3 Validade a partir do mês atual | S     | –                             | –                                   | N                                        | –                            | –                  |
+| C4 CVV válido                     | S     | –                             | –                                   | –                                        | N                            | –                  |
+| C5 Titular válido                 | S     | –                             | –                                   | –                                        | –                            | N                  |
+| A1 Mensagem do campo              | —     | "Invalid card number format." | "Invalid date format. Use MM/YYYY." | "Expiration date must be in the future." | "CVV must be 3 or 4 digits." | **nenhuma** (RN28) |
+| A2 Pagamento concluído            | S     | N                             | N                                   | N                                        | N                            | N                  |
+| Casos                             | CT-40 | CT-41, CT-42                  | CT-43                               | CT-44                                    | CT-47, CT-49, CT-51, CT-100  | CT-50, CT-70       |
 
-- Forma completa: 2⁴ = 16 colunas. A ação A2 só é "S" quando **todos** os campos são válidos: qualquer campo inválido já impede o pagamento. Por isso as 15 colunas com algum "N" colapsam em **4**, uma por campo inválido (o `–` vale "tanto faz", já que o resultado não muda). **5 colunas para testar.**
+- Forma completa: 2⁵ = 32 colunas. **Inviáveis:** com a validade fora do formato (C2 = N) não dá para comparar com o mês atual, então C3 não se aplica; as 16 colunas com C2 = N viram 8, e sobram 24 viáveis.
+- A ação A2 só é "S" quando **todos** os campos são válidos: qualquer campo inválido já impede o pagamento. As colunas com algum "N" colapsam em **uma por condição falsa** (o `–` vale "tanto faz", já que o resultado não muda). **6 colunas para testar.**
+- Até o passo 11, a validade era uma condição só (5 colunas). A versão da IA no passo 11 separou formato e vencimento, que têm mensagens diferentes; a separação foi adotada.
 - O titular é o único campo inválido sem mensagem (RN28 e RE-07).
 
 **O que mudou na revisão** (as tabelas da RN17 e da RN13 vieram do PR #6, gerado por IA):
@@ -312,7 +316,9 @@ Dentro do S3, a **troca de forma de pagamento** é um evento à parte: pela spec
 | T-11      | S0v → S0v | Abrir o checkout com o carrinho vazio                      | ✗       | CT-96                                    |
 | T-12      | S3 → S3   | Trocar de forma de pagamento sem preencher                 | ✗       | CT-52                                    |
 
-**Cobertura:** todos os estados **7 de 7**; transições válidas **7 de 7**; todas as transições testáveis **12 de 12**. Voltar a um passo anterior e abrir um passo pelo endereço direto ficam fora até a exploração (RE-20).
+**Cobertura:** todos os estados **7 de 7**; transições válidas **7 de 7**; transições testáveis **12 de 12**.
+
+**Todas as transições, no sentido estrito do CTFL:** o denominador inclui também as células `n/a`. São 22 células em que a tela não oferece o evento, que só seriam tentadas por endereço direto ou por outra aba. A conta fica em 12 itens cobertos de 34 identificados, ou **35%**. A revisão dos passos 6 a 9 tinha declarado só os 100% das testáveis; a forma estrita veio da versão da IA no passo 11. Voltar a um passo anterior e abrir um passo pelo endereço direto ficam para a exploração (RE-20).
 
 #### ST-2 – Bloqueio de conta (RN27, spec "User Login" AC4 e `UserService.php`)
 
@@ -383,9 +389,9 @@ Elas não entram nesta suíte por três motivos:
 
 | Técnica             | Itens                                                                        | Cobertura                           |
 | ------------------- | ---------------------------------------------------------------------------- | ----------------------------------- |
-| EP                  | 24 elementos (P-01 a P-23, com P-06a e P-06b), partições válidas e inválidas | 24 de 24 (P-16 coberta no passo 7)  |
+| EP                  | 25 elementos (P-01 a P-24, com P-06a e P-06b), partições válidas e inválidas | 25 de 25 (P-24 no passo 11)         |
 | BVA                 | 50 valores (42 de 2 valores + 8 de 3 valores), em 13 regras                  | 100% com caso (revisado no passo 7) |
-| Tabela de decisão   | 21 colunas em 3 tabelas (DT-1: 10, DT-2: 6, DT-3: 5)                         | 100% com caso (revisado no passo 8) |
+| Tabela de decisão   | 22 colunas em 3 tabelas (DT-1: 10, DT-2: 6, DT-3: 6)                         | 100% com caso (passos 8 e 11)       |
 | Transição de estado | 3 máquinas: ST-1 (7 estados, 12 transições), ST-2 (5, 8), ST-3 (3, 3)        | 100% nos três critérios (passo 9)   |
 
 ## 3. Casos de teste
@@ -478,7 +484,7 @@ Legenda: **Pos** positivo · **Neg** negativo · **Alt** alternativo · **Risco*
 | CT-43 | EP (P-14)                                          | Neg   | 1   | validade `1`                                                                           | 1. Preencher. 2. Sair do campo.                                                  | 2. "Invalid date format. Use MM/YYYY."                                                                                                                        |
 | CT-44 | BVA (B-21 mês anterior)                            | Neg   | 1   | mês anterior ao atual                                                                  | 1. Preencher. 2. Sair do campo.                                                  | 2. "Expiration date must be in the future."                                                                                                                   |
 | CT-45 | BVA (B-21 mês atual)                               | Pos   | 1   | mês e ano atuais                                                                       | 1. Preencher. 2. Sair do campo.                                                  | 2. Sem erro de validade: o mês atual é aceito (RN21, confirmado em 24/11; a spec diz "futuro": SC-03).                                                        |
-| CT-46 | BVA (B-21 mês seguinte)                            | Pos   | 1   | mês seguinte                                                                           | 1. Preencher.                                                                    | 1. Sem erro de validade.                                                                                                                                      |
+| CT-46 | BVA (B-21 mês seguinte)                            | Pos   | 1   | mês seguinte                                                                           | 1. Preencher.                                                                    | 1. Sem erro de validade. Em dezembro, o mês seguinte é **janeiro do ano seguinte**: o caso também testa a virada de ano (ideia da IA no passo 11).            |
 | CT-47 | BVA (B-22 = 2)                                     | Neg   | 1   | CVV `12`                                                                               | 1. Preencher. 2. Sair do campo.                                                  | 2. "CVV must be 3 or 4 digits."                                                                                                                               |
 | CT-48 | BVA (B-22 = 4)                                     | Pos   | 1   | CVV `1234`                                                                             | 1. Preencher.                                                                    | 1. Sem erro de CVV.                                                                                                                                           |
 | CT-49 | BVA (B-22 = 5)                                     | Neg   | 1   | CVV `12345`                                                                            | 1. Preencher. 2. Sair do campo.                                                  | 2. "CVV must be 3 or 4 digits."                                                                                                                               |
@@ -567,6 +573,12 @@ Casos dos valores-limite que não tinham cobertura. `@spec-v5` = resultado esper
 | CT-98 | ST-2 (T-18, T-19)  | Pos  | 1   | **Conta descartável**, sem falhas                     | 1. Duas senhas erradas. 2. Senha certa. 3. Sair. 4. Duas senhas erradas. 5. Senha certa. | 2 e 5. Login funciona: o contador voltou a 0 depois do passo 2 (senão o passo 4 bloquearia a conta).                 |
 | CT-99 | ST-2 (T-20)        | Neg  | 1   | **Conta descartável** já bloqueada (depois do CT-97)  | 1. Senha certa.                                                                          | 1. "Account locked, too many failed attempts. Please contact the administrator."; o bloqueio não expira.             |
 
+### Casos novos do passo 11 – ideias da IA
+
+| ID     | Técnica (item)     | Tipo | P   | Pré-condição / Dados                                        | Ação                            | Resultado esperado                                                                                      |
+| ------ | ------------------ | ---- | --- | ----------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| CT-100 | EP (P-24 inválida) | Neg  | 2   | PC-3, Credit Card. **Variações a–b:** CVV `12a` e CVV `1#3` | 1. Preencher. 2. Sair do campo. | 2. "CVV must be 3 or 4 digits."; pagamento não concluído (mensagem a confirmar para letras e símbolos). |
+
 ## 4. Resumo de cobertura
 
 | RN   | Casos                                    | Pos | Neg | Risco |
@@ -598,4 +610,41 @@ Casos dos valores-limite que não tinham cobertura. `@spec-v5` = resultado esper
 | RN25 | CT-40, CT-53, CT-56, CT-57, CT-59, CT-64 | 5   | 0   | 1     |
 | RN26 | CT-65 a CT-67                            | 1   | 1   | 1     |
 
-**Total:** 67 casos-base (CT-01 a CT-67), 94 execuções contando as variações. Toda RN tem pelo menos um caso, e toda RN com regra de rejeição tem caso negativo.
+**Total (PR #6, 22/11):** 67 casos-base (CT-01 a CT-67), 94 execuções contando as variações. Toda RN tem pelo menos um caso, e toda RN com regra de rejeição tem caso negativo.
+
+> Esta tabela é a do PR #6 e ainda não inclui as RN27–RN29 nem os casos CT-68 a CT-100. A atualização completa (matriz US → RN → CT) é o passo 16 da E5.
+
+## 5. O que a IA errou (passos 6 a 11)
+
+Consolida os defeitos encontrados na saída da IA, por técnica, com os códigos do [`metricas-ia.md`](metricas-ia.md). São duas saídas de IA:
+
+- **PR #6 (22/11):** os 67 casos originais, revisados técnica por técnica nos passos 6 a 9.
+- **Passo 11 (01/12):** um subagente isolado do Claude Code, com um prompt por técnica. Saída bruta em [`e5-ia-tecnicas.md`](e5-ia-tecnicas.md).
+
+### Por técnica
+
+| Técnica                  | PR #6: defeitos | Códigos (PR #6)                       | Passo 11: defeitos | Códigos (passo 11) | Passo 11: ideias adotadas                                          |
+| ------------------------ | --------------- | ------------------------------------- | ------------------ | ------------------ | ------------------------------------------------------------------ |
+| Partição de equivalência | 7               | PAR × 7                               | 1                  | PAR                | CVV com letra ou símbolo (P-24, CT-100)                            |
+| Valor-limite             | 4               | ASS × 2, LIM × 2                      | 0                  | —                  | Virada de ano na validade de dezembro (CT-46)                      |
+| Tabela de decisão        | 3               | OUT × 2, PAR                          | 1                  | OUT                | Validade em duas condições, formato e vencimento (DT-3, 6 colunas) |
+| Transição de estado      | 5               | OUT × 2, PAR, ASS, NEG                | 1                  | NEG                | "Todas as transições" com as células `n/a` no denominador (35%)    |
+| **Total**                | **19**          | PAR 9 · OUT 4 · ASS 3 · LIM 2 · NEG 1 | **3**              | PAR · OUT · NEG    | **4**                                                              |
+
+Os 19 defeitos do PR #6 estão descritos nas tabelas "O que mudou na revisão" de cada técnica, na seção 2.
+
+### Defeitos da IA no passo 11
+
+| Técnica             | O que a IA gerou                                                                                            | Revisão                                                                                     | Código |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------ |
+| Partição            | Número do cartão: "outro formato" como partição inválida única, juntando `1` e 16 dígitos sem hífen         | Duas partições (P-13): formato errado e sem hífen, com resultados que podem diferir (RE-06) | PAR    |
+| Tabela de decisão   | Total do carrinho só com "tem aluguel" × "tem item comum": sem variar a quantidade nem o número de produtos | DT-2 com quantidade > 1 e 2+ produtos (6 colunas)                                           | OUT    |
+| Transição de estado | Citou a troca de forma de pagamento ("tratada como transição"), mas ela não aparece na máquina do checkout  | T-12 na ST-1 (CT-52)                                                                        | NEG    |
+
+**Regras inventadas (REG):** nenhuma. A IA apontou as divergências entre o site e a spec (D1 a D8) em vez de escolher uma das duas.
+
+### O que a comparação mostra
+
+- **A saída do passo 11 foi bem melhor que a do PR #6:** 3 defeitos contra 19. Ela também trouxe 4 ideias que a revisão humana não tinha.
+- **A comparação não é cega.** O resumo da spec entregue à IA foi escrito depois dos passos 2 a 6 e já trazia respostas que a revisão descobriu: a mensagem de bloqueio na 4ª tentativa, o desconto de 15%, os limites de tamanho. Parte da melhora vem da **entrada melhor**, não só do prompt por técnica.
+- **Escolhas diferentes, que não são erro:** a IA aplicou 3 valores em todos os limites (73 itens), em vez de só nos de risco alto, e tratou as tentativas de login como valor-limite (2, 3, 4), que na revisão viraram a máquina de estados ST-2.
