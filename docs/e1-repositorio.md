@@ -38,7 +38,6 @@ O projeto segue o **GitHub Flow**:
 | Merge na `main` só por Pull Request | Proteção de branch na `main` |
 | Push forçado e exclusão da `main`   | Bloqueados                   |
 | Forma de merge                      | Somente squash merge         |
-| Branch do PR depois do merge        | Apagada automaticamente      |
 
 ## Modelos
 
