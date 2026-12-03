@@ -20,6 +20,8 @@ export default defineConfig([
   {
     ...playwright.configs['flat/recommended'],
     files: ['tests/**'],
+    // testLogado (src/fixtures) e setup (auth.setup.ts) também são blocos de teste
+    settings: { playwright: { globalAliases: { test: ['testLogado', 'setup'] } } },
     rules: {
       ...playwright.configs['flat/recommended'].rules,
       // skip só com condição (ex.: sem credenciais no .env); skip fixo continua avisando

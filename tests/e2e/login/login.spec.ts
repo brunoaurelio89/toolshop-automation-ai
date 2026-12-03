@@ -1,6 +1,6 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../../src/fixtures';
-import { credentials, hasCredentials, isCI } from '../../../src/config/env';
+import { MOTIVO_SEM_SESSAO, credentials, sessaoDisponivel } from '../../../src/config/env';
 
 test.describe('Login', { tag: '@smoke' }, () => {
   // Metadados do Allure: funcionalidade e user story (docs/e5-user-stories.md).
@@ -15,10 +15,9 @@ test.describe('Login', { tag: '@smoke' }, () => {
     { tag: ['@RN01', '@CT-01'] },
     async ({ loginPage, accountPage, page }) => {
       await allure.severity(allure.Severity.CRITICAL); // CT-01: P1
-      test.skip(!hasCredentials, 'Defina USER_EMAIL e USER_PASSWORD no .env');
-      // Provisório: no CI, o Cloudflare do site mostra a verificação anti-bot
-      // depois do login (IP do GitHub Actions). Ver docs/e4-ci-cd.md.
-      test.skip(isCI, 'Cloudflare bloqueia a área da conta no CI (ver docs/e4-ci-cd.md)');
+      // Sem credenciais, ou no CI: o Cloudflare mostra a verificação anti-bot
+      // depois do login (IP do GitHub Actions). Decisão do P-3, ver docs/e4-ci-cd.md.
+      test.skip(!sessaoDisponivel, MOTIVO_SEM_SESSAO);
 
       await loginPage.acessar();
       await loginPage.logar(credentials.email, credentials.password);
