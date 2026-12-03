@@ -34,5 +34,14 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    // login uma vez e sessão salva (pulado no CI: decisão do P-3)
+    { name: 'setup', testMatch: /.*\.setup\.ts/ },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      // sem storageState aqui: o padrão é anônimo; o testLogado carrega a sessão
+      dependencies: ['setup'],
+    },
+  ],
 });

@@ -125,6 +125,8 @@ Na primeira execução do PR, o teste de login válido falhou nas 3 tentativas: 
 
 Decisão provisória: no CI (`process.env.CI`), o teste `entra com credenciais válidas` é **pulado** com o motivo no relatório. O smoke do PR continua validando o lint e o login inválido. O login válido segue coberto pela execução local.
 
+**Decisão definitiva (E7a, 02/12, P-3 do [plano de testes](e6-plano-de-testes.md)):** manter o pulo e estendê-lo à sessão salva. No CI, o `auth.setup.ts` não faz login e todo teste do `testLogado` é pulado com o motivo. Os testes anônimos (catálogo, login inválido, checkout como convidado) rodam normalmente. O Docker no CI fica como contingência e base das fases extras: agora, ele custaria mais que a estimativa da E7a e trocaria o objeto de teste (o oráculo é o site normal, R19).
+
 O teste não tenta burlar a verificação do Cloudflare: ela é a proteção de um site de terceiros. A solução definitiva é rodar o Toolshop em Docker dentro do próprio CI, com o `docker-compose` oficial da Testsmith e um novo `TEST_ENV=local`. Isso elimina o Cloudflare e também a carga no site público.
 
 ## Pontos de atenção
